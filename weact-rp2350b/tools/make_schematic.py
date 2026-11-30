@@ -129,11 +129,12 @@ c.put('SW', 'Switch:SW_Slide_DPDT', 'POWER: BOARD / WEACT USB',
       {'1': None, '2': 'EN_3V3', '3': 'GND', '4': 'GND', '5': 'WEACT_EN', '6': None}, FP['DPDT'])
 
 # ================================================================ WEACT SOCKETS
-sch.text('WeAct RP2350B sockets (pin rows to be confirmed by measurement)', (330, 22))
-top_inner = ['WEACT_VBUS', 'GND', 'ADC_VREF'] + [f'GP{n}' for n in range(1, 24, 2)]
-top_outer = ['+5V', 'GND', 'GP0'] + [f'GP{n}' for n in range(2, 25, 2)]
-bot_inner = ['GND', 'GND', '+3V3', 'RUN'] + [f'GP{n}' for n in range(46, 25, -2)]
-bot_outer = ['GND', 'WEACT_EN', '+3V3', 'GP47'] + [f'GP{n}' for n in range(45, 24, -2)]
+sch.text('WeAct RP2350B sockets.  Rows from the WeAct STEP model and the square GND pads;\n'
+         'pin 2c-1 = inner row, pin 2c = outer row, column c counted from the VBUS/GND end.', (330, 22))
+top_outer = ['WEACT_VBUS', 'GND', 'ADC_VREF'] + [f'GP{n}' for n in range(1, 24, 2)]
+top_inner = ['+5V', 'GND', 'GP0'] + [f'GP{n}' for n in range(2, 25, 2)]
+bot_outer = ['GND', 'GND', '+3V3', 'RUN'] + [f'GP{n}' for n in range(46, 25, -2)]
+bot_inner = ['GND', 'WEACT_EN', '+3V3', 'GP47'] + [f'GP{n}' for n in range(45, 24, -2)]
 def two_row(inner, outer):
     d = {}
     for i in range(15):

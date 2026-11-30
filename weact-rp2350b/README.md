@@ -88,27 +88,49 @@ pins: each pin sees only the buffer's input leakage and a few picofarads.
   can be off while the MCU is running.
 - 1 kΩ from 3.3 V gives each LED about 1.3 mA.
 
+## WeAct board geometry
+
+Measured from WeAct's STEP model of the board (EasyEDA export, not included in
+this repo). The row assignments were cross-checked against the square GND pads
+in photos of the board. Coordinates are in mm, top view, with the
+USB-C connector on the **left** and the origin at the top-left corner; the
+photos in this project show the board rotated 180°.
+
+- **Board:** 41.38 × 41.12 mm, 1.6 mm thick, corner radius about 1.1 mm.
+- **Header holes:** 1.1 mm drill, on a 2.54 mm grid. Both headers have 15
+  columns at x = 1.778 + 2.54·k (k = 0–14). The columns at k = 0 are the
+  VBUS/5V column (GP0–24 header) and the GND column (GP25–47 header), both at
+  the USB-C end.
+  - GP25–47 header: outer row y = 1.524, inner row y = 4.064
+  - GP0–24 header: inner row y = 37.084, outer row y = 39.624
+  - The inner rows are 33.02 mm (13 × 2.54) apart, so all four rows sit on
+    one 0.1" grid.
+- **Header pins**, column k = 0 first:
+  - GP0–24 outer: VBUS, GND, REF, GP1, GP3 … GP23
+  - GP0–24 inner: 5V, GND, GP0, GP2 … GP24
+  - GP25–47 outer: GND, GND, 3V3, RUN, GP46, GP44 … GP26
+  - GP25–47 inner: GND, EN, 3V3, GP47, GP45 … GP25
+- **SWD header:** four 1.1 mm holes at x = 31.09, 2.54 mm pitch: GND
+  y = 24.845, CLK 27.385, DIO 29.925, 3V3 32.465. This header is **off** the
+  main 0.1" grid in both x and y. The fifth circle in the photos isn't a
+  through-hole in the model.
+
 ## Open items
 
-1. **Socket pin rows.** Which row of each WeAct header is inner and which is outer
-   was read from photos. The spacing between the two headers is also still
-   needed. Measure before PCB layout.
-2. **WeAct LDO rating.** The marking on the WeAct's 3.3 V regulator (SOT-23-5,
+1. **WeAct LDO rating.** The marking on the WeAct's 3.3 V regulator (SOT-23-5,
    pins VIN, VSS, CE, NC, VOUT) couldn't be read from the photo. Its current
    rating sets how much WEACT USB mode can power.
-3. **CH224K VBUS-pin resistor (R2, 10 kΩ).** The datasheet requires a series
+2. **CH224K VBUS-pin resistor (R2, 10 kΩ).** The datasheet requires a series
    resistor but its text doesn't give a value. Check it against WCH's reference
    circuit before ordering.
-4. **WeAct SWD header.** The board has five holes there; only four are labelled
-   (3V3, DIO, CLK, GND).
-5. **Back-feed in WEACT USB mode.** With no PD adapter plugged in, the 5 V rail
+3. **Back-feed in WEACT USB mode.** With no PD adapter plugged in, the 5 V rail
    (fed from the WeAct's USB) leaks back through the AP63205's internal high-side
    diode, so VIN and the VIN-out connector sit at about 4.4 V. It's harmless, and
    the EN divider keeps both regulators off.
-6. **Parts.** LCSC numbers are filled in for the USB-C connector and the three
+4. **Parts.** LCSC numbers are filled in for the USB-C connector and the three
    ICs. The passives, LEDs, buffers, fuse, TVS and inductors will be picked from
    JLCPCB's basic-parts library at the BOM stage.
-7. **CH224K footprint.** The ESSOP-10 (exposed pad) footprint
+5. **CH224K footprint.** The ESSOP-10 (exposed pad) footprint
    `MCU_breakout:ESSOP-10_3.9x4.9mm_P1.0mm_EP` still needs to be made.
 
 ## Safety
