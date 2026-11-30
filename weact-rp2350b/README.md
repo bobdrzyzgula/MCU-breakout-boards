@@ -117,9 +117,12 @@ photos in this project show the board rotated 180°.
 
 ## Open items
 
-1. **WeAct LDO rating.** The marking on the WeAct's 3.3 V regulator (SOT-23-5,
-   pins VIN, VSS, CE, NC, VOUT) couldn't be read from the photo. Its current
-   rating sets how much WEACT USB mode can power.
+1. **WeAct LDO rating.** The WeAct's 3.3 V regulator is a SOT-23-5 marked
+   "65J2ZW" (or similar) under the microscope. Its pinout (VIN, VSS, CE, NC,
+   VOUT) and the VSS/CE pin names match the Microne ME6211C33M5G, a 500 mA LDO,
+   but the marking hasn't been matched to a part number. Until it is, plan on
+   about **250–300 mA** total from the 3.3 V rail in WEACT USB mode. From 5 V,
+   the LDO drops 1.7 V, so 300 mA is already about 0.5 W in a SOT-23-5 package.
 2. **CH224K VBUS-pin resistor (R2, 10 kΩ).** The datasheet requires a series
    resistor but its text doesn't give a value. Check it against WCH's reference
    circuit before ordering.
