@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+# Generates weact_rp2350b_breakout.kicad_sch for the WeAct RP2350B development
+# breakout board. Written by Claude at Bob Drzyzgula's direction. MIT license.
+#
+# Every part is connected by net labels placed on its pins, so the netlist is
+# defined entirely by the tables below. Rerun after editing:
+#     python3 tools/make_schematic.py
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from schgen import Schematic, get_symbol, sym_pins, rotate_pins
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'weact_rp2350b_breakout.kicad_sch')
+sch = Schematic('WeAct RP2350B development breakout', 'weact_rp2350b_breakout', paper='A1')
+
+# ---------------------------------------------------------------- footprints
+FP = dict(
+    R0603='Resistor_SMD:R_0603_1608Metric', R0805='Resistor_SMD:R_0805_2012Metric',
+    C0603='Capacitor_SMD:C_0603_1608Metric', C0805='Capacitor_SMD:C_0805_2012Metric',
+    C1206='Capacitor_SMD:C_1206_3216Metric', LED='LED_SMD:LED_0603_1608Metric',
+    RPACK='Resistor_SMD:R_Array_Convex_4x0603', TSOT6='Package_TO_SOT_SMD:TSOT-23-6',
+    TSSOP20='Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm',
+    USBC='Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12',
+    PTC='Fuse:Fuse_1812_4532Metric', SMB='Diode_SMD:D_SMB',
+    IND='Inductor_SMD:L_Changjiang_FNR4030S',
+    SOCK2x15='Connector_PinSocket_2.54mm:PinSocket_2x15_P2.54mm_Vertical',
+    SOCK1x04='Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Vertical',
+    SOCK1x08='Connector_PinSocket_2.54mm:PinSocket_1x08_P2.54mm_Vertical',
+    HDR1x08='Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical',
+    SOCK1x10='Connector_PinSocket_2.54mm:PinSocket_1x10_P2.54mm_Vertical',
+    HDR1x03='Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical',
+    HDR2x03='Connector_PinHeader_2.54mm:PinHeader_2x03_P2.54mm_Vertical',
+    XH2='Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical',
+    DPDT='Button_Switch_THT:SW_CK_JS202011CQN_DPDT_Straight',
+    SPDT='Button_Switch_THT:SW_Slide_SPDT_Straight_CK_OS102011MS2Q',
+    HOLE='MountingHole:MountingHole_3.2mm_M3',
+)
+
+refc = {}
+def ref(prefix):
+    refc[prefix] = refc.get(prefix, 0) + 1
+    return f'{prefix}{refc[prefix]}'
+
+class Col:
+    """Stacks symbols downward from (x, y)."""
+    def __init__(self, x, y, gap=10.16):
+        self.x, self.y, self.gap = x, y, gap
+    def put(self, prefix, libid, value, nets, fp='', props=None, dx=0, r=None, rot=None):
+        if rot is None:
+            rot = 90 if libid in ('Device:R', 'Device:C', 'Device:L', 'Device:Polyfuse', 'Device:R_Pack04') else 0
+        pins = rotate_pins(sym_pins(get_symbol(libid)), rot)
+        ys = [p['y'] for p in pins] or [0]
+        top = max(ys)
+        at = (self.x + dx, self.y + top + 2.54)
+        rr = r or ref(prefix)
+        sch.add(rr, libid, value, at, nets, fp, props, rot=rot)
+        self.y = at[1] - min(ys) + self.gap + (5.08 if len(pins) <= 2 else 0)
+        return rr
+
+def R(col, value, a, b, fp=FP['R0603'], **kw):
+    return col.put('R', 'Device:R', value, {'1': a, '2': b}, fp, **kw)
+def C(col, value, a, b='GND', fp=FP['C0603'], **kw):
+    return col.put('C', 'Device:C', value, {'1': a, '2': b}, fp, **kw)
+def FLAG(col, net):
+    return col.put('#FLG', 'power:PWR_FLAG', 'PWR_FLAG', {'1': net}, r=ref('#FLG'))
+
+def LCSC(n): return {'LCSC': n}
+
+# ================================================================ POWER INPUT
+sch.text('POWER INPUT: USB-C PD trigger.  Jumper JP1 selects the requested voltage;\n'
+         'no jumper = 20 V.  The selection is read when the adapter is plugged in.', (20, 22))
+c = Col(40, 40)
+c.put('J', 'Connector:USB_C_Receptacle_USB2.0_16P', 'USB-C PD in',
+      {'A4': 'VBUS_PD', 'A9': 'VBUS_PD', 'B4': 'VBUS_PD', 'B9': 'VBUS_PD',
+       'A1': 'GND', 'A12': 'GND', 'B1': 'GND', 'B12': 'GND', 'S1': 'GND',
+       'A5': 'PD_CC1', 'B5': 'PD_CC2', 'A6': None, 'A7': None, 'B6': None, 'B7': None,
+       'A8': None, 'B8': None}, FP['USBC'], LCSC('C165948'))
+c = Col(100, 40)
+c.put('F', 'Device:Polyfuse', '3A hold', {'1': 'VBUS_PD', '2': 'VIN_PD'}, FP['PTC'])
+c.put('D', 'Device:D_TVS', 'SMBJ22CA', {'1': 'GND', '2': 'VIN_PD'}, FP['SMB'])
+C(c, '10uF 50V', 'VIN_PD', fp=FP['C1206'])
+FLAG(c, 'VBUS_PD'); FLAG(c, 'VIN_PD'); FLAG(c, 'GND')
+
+c = Col(150, 40)
+R(c, '1k', 'VIN_PD', 'PD_VDD', fp=FP['R0805'])
+C(c, '1uF', 'PD_VDD')
+R(c, '10k (verify)', 'VIN_PD', 'PD_VBUS')
+c = Col(200, 40)
+c.put('U', 'MCU_breakout:CH224K', 'CH224K',
+      {'1': 'PD_VDD', '8': 'PD_VBUS', '9': 'PD_CFG1', '2': None, '3': None,
+       '7': 'PD_CC1', '6': 'PD_CC2', '4': None, '5': None, '10': 'PD_PG', '0': 'GND'},
+      'MCU_breakout:ESSOP-10_3.9x4.9mm_P1.0mm_EP', LCSC('C970725'))
+c.put('JP', 'Connector_Generic:Conn_02x03_Odd_Even', 'PD voltage 9/12/15',
+      {'1': 'PD_CFG1', '3': 'PD_CFG1', '5': 'PD_CFG1', '2': 'PD_R9', '4': 'PD_R12', '6': 'PD_R15'},
+      FP['HDR2x03'])
+c = Col(250, 40)
+R(c, '6.8k', 'PD_R9', 'GND')
+R(c, '24k', 'PD_R12', 'GND')
+R(c, '56k', 'PD_R15', 'GND')
+R(c, '1k', '+5V', 'PD_LED_A')
+c.put('D', 'Device:LED', 'PD OK (green)', {'2': 'PD_LED_A', '1': 'PD_PG'}, FP['LED'])
+c.put('J', 'Connector_Generic:Conn_01x02', 'VIN out (PD voltage)', {'1': 'VIN_PD', '2': 'GND'}, FP['XH2'])
+
+# ================================================================ BUCKS
+sch.text('REGULATORS: both run from VIN_PD.  EN dividers keep them off below ~6.5 V,\n'
+         'so a 5 V-only adapter leaves the rails off.', (20, 150))
+for name, part, out, lc, colx in (('5V', 'AP63205WU', '+5V', 'C2071056', 40),
+                                  ('3V3', 'AP63203WU', '+3V3', 'C780769', 150)):
+    c = Col(colx, 165)
+    C(c, '10uF 50V', 'VIN_PD', fp=FP['C1206'])
+    R(c, '100k', 'VIN_PD', f'EN_{name}')
+    R(c, '22k', f'EN_{name}', 'GND')
+    c = Col(colx + 50, 165)
+    c.put('U', f'Regulator_Switching:{part}', part,
+          {'3': 'VIN_PD', '2': f'EN_{name}', '4': 'GND', '5': f'SW_{name}', '6': f'BST_{name}', '1': out},
+          FP['TSOT6'], LCSC(lc))
+    C(c, '100nF', f'BST_{name}', f'SW_{name}')
+    c.put('L', 'Device:L', '4.7uH 3A', {'1': f'SW_{name}', '2': out}, FP['IND'])
+    c = Col(colx + 90, 165)
+    C(c, '22uF 25V', out, fp=FP['C1206'])
+    C(c, '22uF 25V', out, fp=FP['C1206'])
+    FLAG(c, out)
+
+# ================================================================ POWER MODE
+sch.text('POWER switch SW1.  BOARD: AP63203 on, WeAct LDO off (EN low).\n'
+         'WEACT USB: AP63203 off, WeAct LDO on, MCU + 3V3 rail run from the WeAct USB-C.\n'
+         'The 5 V rail is fed by the WeAct USB through its reverse-blocking switch (U2 on the WeAct).', (20, 262))
+c = Col(60, 280)
+c.put('SW', 'Switch:SW_Slide_DPDT', 'POWER: BOARD / WEACT USB',
+      {'1': None, '2': 'EN_3V3', '3': 'GND', '4': 'GND', '5': 'WEACT_EN', '6': None}, FP['DPDT'])
+
+# ================================================================ WEACT SOCKETS
+sch.text('WeAct RP2350B sockets (pin rows to be confirmed by measurement)', (330, 22))
+top_inner = ['WEACT_VBUS', 'GND', 'ADC_VREF'] + [f'GP{n}' for n in range(1, 24, 2)]
+top_outer = ['+5V', 'GND', 'GP0'] + [f'GP{n}' for n in range(2, 25, 2)]
+bot_inner = ['GND', 'GND', '+3V3', 'RUN'] + [f'GP{n}' for n in range(46, 25, -2)]
+bot_outer = ['GND', 'WEACT_EN', '+3V3', 'GP47'] + [f'GP{n}' for n in range(45, 24, -2)]
+def two_row(inner, outer):
+    d = {}
+    for i in range(15):
+        d[str(2 * i + 1)] = inner[i]; d[str(2 * i + 2)] = outer[i]
+    d = {k: (None if v == 'WEACT_VBUS' else v) for k, v in d.items()}
+    return d
+c = Col(360, 40, gap=20)
+c.put('J', 'Connector_Generic:Conn_02x15_Odd_Even', 'WeAct GP0-24 side', two_row(top_inner, top_outer), FP['SOCK2x15'])
+c.put('J', 'Connector_Generic:Conn_02x15_Odd_Even', 'WeAct GP25-47 side', two_row(bot_inner, bot_outer), FP['SOCK2x15'])
+c.put('J', 'Connector_Generic:Conn_01x04', 'WeAct SWD socket',
+      {'1': '+3V3', '2': 'SWDIO', '3': 'SWCLK', '4': 'GND'}, FP['SOCK1x04'])
+c.put('J', 'Connector_Generic:Conn_01x03', 'Debug (SWCLK GND SWDIO)',
+      {'1': 'SWCLK', '2': 'GND', '3': 'SWDIO'}, FP['HDR1x03'])
+c.put('J', 'Connector_Generic:Conn_01x04', 'RUN / VREF', {'1': 'RUN', '2': 'ADC_VREF', '3': '+3V3', '4': 'GND'}, FP['HDR1x03'].replace('1x03', '1x04'))
+
+# ================================================================ GPIO BREAKOUT
+sch.text('GPIO breakout: per bank, a signal row (S), a 3V3 row (V) and a GND row (G)', (470, 22))
+for bank in range(6):
+    c = Col(480 + (bank % 3) * 60, 40 + (bank // 3) * 75, gap=9)
+    gp = [f'GP{8 * bank + i}' for i in range(8)]
+    c.put('J', 'Connector_Generic:Conn_01x08', f'S GP{8*bank}-{8*bank+7}', {str(i + 1): gp[i] for i in range(8)}, FP['HDR1x08'])
+    c = Col(480 + (bank % 3) * 60 + 30, 40 + (bank // 3) * 75, gap=9)
+    c.put('J', 'Connector_Generic:Conn_01x08', 'V (3V3)', {str(i + 1): '+3V3' for i in range(8)}, FP['HDR1x08'])
+    c.put('J', 'Connector_Generic:Conn_01x08', 'G', {str(i + 1): 'GND' for i in range(8)}, FP['HDR1x08'])
+c = Col(480, 215, gap=9)
+for net, n in (('+5V', 1), ('+3V3', 1), ('GND', 2)):
+    for _ in range(n):
+        c.put('J', 'Connector_Generic:Conn_01x10', f'{net} bus', {str(i + 1): net for i in range(10)}, FP['SOCK1x10'])
+for i in range(4):
+    sch.add(ref('H'), 'Mechanical:MountingHole', 'M3', (700 + i * 15, 230), {}, FP['HOLE'])
+
+# ================================================================ LED BANKS
+sch.text('GPIO LEDs: 74LVC244 buffers so the LEDs do not load the pins.  SW2 powers all\n'
+         'the LED banks; SW3 powers the GP40-47 (ADC) bank separately.  Unpowered LVC inputs are\n'
+         'safe to drive (Ioff).  The LEDs are 1 k from 3.3 V, about 1.3 mA each.', (20, 335))
+c = Col(60, 360)
+c.put('SW', 'Switch:SW_SPDT', 'LEDs ON/OFF', {'2': '+3V3', '1': 'VCC_LED', '3': None}, FP['SPDT'])
+FLAG(c, 'VCC_LED')
+c.put('SW', 'Switch:SW_SPDT', 'ADC LEDs ON/OFF', {'2': 'VCC_LED', '1': 'VCC_LED_ADC', '3': None}, FP['SPDT'])
+FLAG(c, 'VCC_LED_ADC')
+A_PINS = ['2', '4', '6', '8', '17', '15', '13', '11']
+Y_PINS = ['18', '16', '14', '12', '3', '5', '7', '9']
+for bank in range(6):
+    x = 120 + bank * 120
+    vcc = 'VCC_LED_ADC' if bank == 5 else 'VCC_LED'
+    c = Col(x, 360, gap=18)
+    nets = {'20': vcc, '10': 'GND', '1': 'GND', '19': 'GND'}
+    for i in range(8):
+        n = 8 * bank + i
+        nets[A_PINS[i]] = f'GP{n}'
+        nets[Y_PINS[i]] = f'LEDY{n}'
+    c.put('U', '74xx:74HC244', '74LVC244', nets, FP['TSSOP20'])
+    C(c, '100nF', vcc)
+    c = Col(x + 45, 360, gap=10)
+    for half in range(2):
+        b = 8 * bank + 4 * half
+        c.put('RN', 'Device:R_Pack04', '1k x4',
+              {'1': f'LEDY{b}', '2': f'LEDY{b+1}', '3': f'LEDY{b+2}', '4': f'LEDY{b+3}',
+               '8': f'LEDA{b}', '7': f'LEDA{b+1}', '6': f'LEDA{b+2}', '5': f'LEDA{b+3}'}, FP['RPACK'])
+    c = Col(x + 80, 360, gap=2.54)
+    for i in range(8):
+        n = 8 * bank + i
+        c.put('D', 'Device:LED', f'GP{n}', {'2': f'LEDA{n}', '1': 'GND'}, FP['LED'])
+
+sch.write(OUT)
+print('wrote', OUT, 'parts:', len(sch.comps))
