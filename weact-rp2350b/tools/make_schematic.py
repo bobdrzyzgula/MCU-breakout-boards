@@ -66,8 +66,9 @@ def FLAG(col, net):
 def LCSC(n): return {'LCSC': n}
 
 # ================================================================ POWER INPUT
-sch.text('POWER INPUT: USB-C PD trigger.  Jumper JP1 selects the requested voltage;\n'
-         'no jumper = 20 V.  The selection is read when the adapter is plugged in.', (20, 22))
+sch.text('POWER INPUT: USB-C PD trigger (CH224A, single-resistor mode).  120k on CFG1 requests 20 V;\n'
+         'a JP1 jumper adds a resistor in parallel: 7.15k -> 6.8k = 9 V, 30k -> 24k = 12 V, 105k -> 56k = 15 V.\n'
+         'No jumper = 20 V.  28 V (210k) is deliberately impossible.  Read at plug-in.', (20, 22))
 c = Col(40, 40)
 c.put('J', 'Connector:USB_C_Receptacle_USB2.0_16P', 'USB-C PD in',
       {'A4': 'VBUS_PD', 'A9': 'VBUS_PD', 'B4': 'VBUS_PD', 'B9': 'VBUS_PD',
@@ -81,21 +82,20 @@ C(c, '10uF 50V', 'VIN_PD', fp=FP['C1206'])
 FLAG(c, 'VBUS_PD'); FLAG(c, 'VIN_PD'); FLAG(c, 'GND')
 
 c = Col(150, 40)
-R(c, '1k', 'VIN_PD', 'PD_VDD', fp=FP['R0805'])
-C(c, '1uF', 'PD_VDD')
-R(c, '10k (verify)', 'VIN_PD', 'PD_VBUS')
+C(c, '1uF 50V', 'VIN_PD', fp=FP['C0805'])
 c = Col(200, 40)
-c.put('U', 'MCU_breakout:CH224K', 'CH224K',
-      {'1': 'PD_VDD', '8': 'PD_VBUS', '9': 'PD_CFG1', '2': None, '3': None,
+c.put('U', 'MCU_breakout:CH224A', 'CH224A',
+      {'1': 'VIN_PD', '8': 'VIN_PD', '9': 'PD_CFG1', '2': None, '3': None,
        '7': 'PD_CC1', '6': 'PD_CC2', '4': None, '5': None, '10': 'PD_PG', '0': 'GND'},
-      'MCU_breakout:ESSOP-10_3.9x4.9mm_P1.0mm_EP', LCSC('C970725'))
+      'MCU_breakout:ESSOP-10_3.9x4.9mm_P1.0mm_EP', LCSC('C42459160'))
 c.put('JP', 'Connector_Generic:Conn_02x03_Odd_Even', 'PD voltage 9/12/15',
       {'1': 'PD_CFG1', '3': 'PD_CFG1', '5': 'PD_CFG1', '2': 'PD_R9', '4': 'PD_R12', '6': 'PD_R15'},
       FP['HDR2x03'])
 c = Col(250, 40)
-R(c, '6.8k', 'PD_R9', 'GND')
-R(c, '24k', 'PD_R12', 'GND')
-R(c, '56k', 'PD_R15', 'GND')
+R(c, '120k 1%', 'PD_CFG1', 'GND')
+R(c, '7.15k 1%', 'PD_R9', 'GND')
+R(c, '30k 1%', 'PD_R12', 'GND')
+R(c, '105k 1%', 'PD_R15', 'GND')
 R(c, '1k', '+5V', 'PD_LED_A')
 c.put('D', 'Device:LED', 'PD OK (green)', {'2': 'PD_LED_A', '1': 'PD_PG'}, FP['LED'])
 c.put('J', 'Connector_Generic:Conn_01x02', 'VIN out (PD voltage)', {'1': 'VIN_PD', '2': 'GND'}, FP['XH2'])

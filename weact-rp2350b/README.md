@@ -13,7 +13,7 @@ The schematic is in [weact_rp2350b_breakout.pdf](weact_rp2350b_breakout.pdf).
 |---|---|
 | `weact_rp2350b_breakout.kicad_sch` | Schematic (KiCad 7 format; KiCad 8/9 open it) |
 | `weact_rp2350b_breakout.pdf` | The schematic as a PDF |
-| `MCU_breakout.kicad_sym` | Project symbol library (CH224K) |
+| `MCU_breakout.kicad_sym` | Project symbol library (CH224A) |
 | `tools/make_schematic.py` | Generates the schematic. The netlist is defined there. |
 | `tools/check_netlist.py` | Checks KiCad's exported netlist against what the generator intended |
 
@@ -33,9 +33,24 @@ generator retired.
 
 ### Power
 
-- **Input:** USB-C, with a CH224K USB-PD trigger. Jumper JP1 picks the requested
-  voltage: 9, 12 or 15 V, or 20 V with no jumper. The CH224K reads the setting
-  when the adapter is plugged in, so changing it means unplugging and plugging back in.
+- **Input:** USB-C, with a WCH CH224A USB-PD trigger (WCH's recommended
+  replacement for the CH224K; its VHV and VBUS pins are rated 32 V, so it needs no
+  dropping resistors). It runs in single-resistor mode. A 120 kΩ resistor on CFG1
+  always requests **20 V**; a jumper on JP1 adds a second resistor in parallel to
+  pick a lower voltage:
+
+  | JP1 jumper | Parallel resistor | Effective CFG1 resistance | Requested |
+  |---|---|---|---|
+  | none | — | 120 kΩ | 20 V |
+  | 15 | 105 kΩ | 56 kΩ | 15 V |
+  | 12 | 30 kΩ | 24 kΩ | 12 V |
+  | 9 | 7.15 kΩ | 6.75 kΩ | 9 V |
+
+  A missing jumper can't leave CFG1 open, and two jumpers at once only lower the
+  resistance, which requests a lower voltage. The CH224A's 28 V setting (210 kΩ)
+  can't be reached at all; 28 V would also need an eMarker resistor and a Type-C
+  plug, which this board doesn't have. The setting is read when the adapter is
+  plugged in.
 - **Protection:** a 3 A resettable fuse and an SMBJ22CA TVS diode right after the connector.
 - **Regulators:** an AP63205 (5 V, 2 A) and an AP63203 (3.3 V, 2 A), both running
   from the PD voltage. Divider resistors on their EN pins keep them off below
@@ -124,18 +139,17 @@ photos in this project show the board rotated 180°.
    is the real limit: from 5 V the LDO drops 1.7 V, and a SOT-23-5 runs very hot
    above about 0.35 W. Plan on about **200 mA** continuous from the 3.3 V rail
    in WEACT USB mode, counting the RP2350 itself.
-2. **CH224K VBUS-pin resistor (R2, 10 kΩ).** The datasheet requires a series
-   resistor but its text doesn't give a value. Check it against WCH's reference
-   circuit before ordering.
-3. **Back-feed in WEACT USB mode.** With no PD adapter plugged in, the 5 V rail
+2. **Back-feed in WEACT USB mode.** With no PD adapter plugged in, the 5 V rail
    (fed from the WeAct's USB) leaks back through the AP63205's internal high-side
    diode, so VIN and the VIN-out connector sit at about 4.4 V. It's harmless, and
    the EN divider keeps both regulators off.
-4. **Parts.** LCSC numbers are filled in for the USB-C connector and the three
+3. **Parts.** LCSC numbers are filled in for the USB-C connector and the three
    ICs. The passives, LEDs, buffers, fuse, TVS and inductors will be picked from
    JLCPCB's basic-parts library at the BOM stage.
-5. **CH224K footprint.** The ESSOP-10 (exposed pad) footprint
-   `MCU_breakout:ESSOP-10_3.9x4.9mm_P1.0mm_EP` still needs to be made.
+4. **CH224A footprint.** The ESSOP-10 (exposed pad) footprint
+   `MCU_breakout:ESSOP-10_3.9x4.9mm_P1.0mm_EP` still needs to be made. WCH's
+   package drawing doesn't dimension the exposed pad, so it will be taken from the
+   LCSC/EasyEDA footprint for C42459160.
 
 ## Safety
 
