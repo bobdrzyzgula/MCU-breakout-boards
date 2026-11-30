@@ -34,6 +34,7 @@ def main():
     for z in list(b.Zones()): b.Remove(z)
     pcbnew.ExportSpecctraDSN(b, dsn); fix_classes(dsn)
     subprocess.run(['xvfb-run', '-a', 'java', '-jar', jar, '-de', dsn, '-do', ses, '-mp', passes,
+                    '--router.max_passes=' + passes, '--router.optimizer.enabled=false',
                     '--gui.enabled=false'], cwd=work, check=False)
     if not os.path.exists(ses): sys.exit('freerouting produced no session file; see ' + work)
     pcbnew.ImportSpecctraSES(b, ses)

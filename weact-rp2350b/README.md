@@ -16,9 +16,9 @@ The schematic is in [weact_rp2350b_breakout.pdf](weact_rp2350b_breakout.pdf).
 | `MCU_breakout.kicad_sym` | Project symbol library (CH224A) |
 | `tools/make_schematic.py` | Generates the schematic. The netlist is defined there. |
 | `tools/check_netlist.py` | Checks KiCad's exported netlist against what the generator intended |
-| `weact_rp2350b_breakout.kicad_pcb` | Board: outline, footprints placed, nets assigned; unrouted |
+| `weact_rp2350b_breakout.kicad_pcb` | Board: outline, footprints placed (Bob's rearrangement), nets assigned; unrouted. **This file is now the master for placement** |
 | `MCU_breakout.pretty/` | Project footprint library (CH224A ESSOP-10) |
-| `tools/make_pcb.py` | Generates the board from the same netlist and places the parts |
+| `tools/make_pcb.py` | Generated the first placement from the netlist. Rerunning it would overwrite the hand placement, so don't, unless starting over |
 | `tools/route.py` | Autoroutes with Freerouting and adds the ground pours (work in progress) |
 
 The schematic is generated, so every connection is a net label on a pin rather
