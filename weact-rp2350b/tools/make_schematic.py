@@ -26,7 +26,7 @@ FP = dict(
     SOCK1x04='Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Vertical',
     SOCK1x08='Connector_PinSocket_2.54mm:PinSocket_1x08_P2.54mm_Vertical',
     HDR1x08='Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical',
-    SOCK1x10='Connector_PinSocket_2.54mm:PinSocket_1x10_P2.54mm_Vertical',
+    HDR1x10='Connector_PinHeader_2.54mm:PinHeader_1x10_P2.54mm_Vertical',
     HDR1x03='Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical',
     HDR2x03='Connector_PinHeader_2.54mm:PinHeader_2x03_P2.54mm_Vertical',
     XH2='Connector_JST:JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical',
@@ -130,7 +130,8 @@ c.put('SW', 'Switch:SW_Slide_DPDT', 'POWER: BOARD / WEACT USB',
 
 # ================================================================ WEACT SOCKETS
 sch.text('WeAct RP2350B sockets.  Rows from the WeAct STEP model and the square GND pads;\n'
-         'pin 2c-1 = inner row, pin 2c = outer row, column c counted from the VBUS/GND end.', (330, 22))
+         'Odd pins on the row nearer the board centre line of each footprint: J3 odd = inner row,\n'
+         'J4 odd = outer row (keeps both footprints unmirrored).  Column c counted from the VBUS/GND end.', (330, 22))
 top_outer = ['WEACT_VBUS', 'GND', 'ADC_VREF'] + [f'GP{n}' for n in range(1, 24, 2)]
 top_inner = ['+5V', 'GND', 'GP0'] + [f'GP{n}' for n in range(2, 25, 2)]
 bot_outer = ['GND', 'GND', '+3V3', 'RUN'] + [f'GP{n}' for n in range(46, 25, -2)]
@@ -143,7 +144,7 @@ def two_row(inner, outer):
     return d
 c = Col(360, 40, gap=20)
 c.put('J', 'Connector_Generic:Conn_02x15_Odd_Even', 'WeAct GP0-24 side', two_row(top_inner, top_outer), FP['SOCK2x15'])
-c.put('J', 'Connector_Generic:Conn_02x15_Odd_Even', 'WeAct GP25-47 side', two_row(bot_inner, bot_outer), FP['SOCK2x15'])
+c.put('J', 'Connector_Generic:Conn_02x15_Odd_Even', 'WeAct GP25-47 side', two_row(bot_outer, bot_inner), FP['SOCK2x15'])
 c.put('J', 'Connector_Generic:Conn_01x04', 'WeAct SWD socket',
       {'1': '+3V3', '2': 'SWDIO', '3': 'SWCLK', '4': 'GND'}, FP['SOCK1x04'])
 c.put('J', 'Connector_Generic:Conn_01x03', 'Debug (SWCLK GND SWDIO)',
@@ -162,7 +163,7 @@ for bank in range(6):
 c = Col(480, 215, gap=9)
 for net, n in (('+5V', 1), ('+3V3', 1), ('GND', 2)):
     for _ in range(n):
-        c.put('J', 'Connector_Generic:Conn_01x10', f'{net} bus', {str(i + 1): net for i in range(10)}, FP['SOCK1x10'])
+        c.put('J', 'Connector_Generic:Conn_01x10', f'{net} bus', {str(i + 1): net for i in range(10)}, FP['HDR1x10'])
 for i in range(4):
     sch.add(ref('H'), 'Mechanical:MountingHole', 'M3', (700 + i * 15, 230), {}, FP['HOLE'])
 

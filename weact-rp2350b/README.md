@@ -3,7 +3,7 @@
 *Written by Claude at Bob's direction.*
 
 A development carrier for the WeAct Studio RP2350B core board (V1.0, 48 GPIOs).
-**Status: first schematic draft. No PCB layout yet. Not built or tested.**
+**Status: schematic draft and first PCB placement (100 × 100 mm, 2 layers). Not yet routed, built or tested.**
 
 The schematic is in [weact_rp2350b_breakout.pdf](weact_rp2350b_breakout.pdf).
 
@@ -16,6 +16,10 @@ The schematic is in [weact_rp2350b_breakout.pdf](weact_rp2350b_breakout.pdf).
 | `MCU_breakout.kicad_sym` | Project symbol library (CH224A) |
 | `tools/make_schematic.py` | Generates the schematic. The netlist is defined there. |
 | `tools/check_netlist.py` | Checks KiCad's exported netlist against what the generator intended |
+| `weact_rp2350b_breakout.kicad_pcb` | Board: outline, footprints placed, nets assigned; unrouted |
+| `MCU_breakout.pretty/` | Project footprint library (CH224A ESSOP-10) |
+| `tools/make_pcb.py` | Generates the board from the same netlist and places the parts |
+| `tools/route.py` | Autoroutes with Freerouting and adds the ground pours (work in progress) |
 
 The schematic is generated, so every connection is a net label on a pin rather
 than a drawn wire. To regenerate and check it:
@@ -28,6 +32,23 @@ python3 tools/check_netlist.py /tmp/net.net
 
 Once the design settles, the schematic can be tidied by hand in KiCad and the
 generator retired.
+
+## Board layout
+
+100 × 100 mm, two layers, M3 mounting holes in the corners, made to be
+assembled by JLCPCB (all SMD parts on the top side; the through-hole headers,
+sockets, switches and JST connector are hand-soldered).
+
+- The WeAct board plugs in at the left edge, so its own USB-C connector is at
+  the board edge. Its outline is on the silkscreen.
+- GP24–47 come out along the top edge and GP0–23 along the bottom: for each
+  GPIO a column of three male header pins (S, V = 3.3 V, G), with its number and
+  its LED right beside the signal pin. The LED buffers and resistor packs sit
+  between the LEDs and the WeAct sockets.
+- Power (USB-C PD input on the right edge, CH224A, JP1, both regulators, VIN
+  out) is in the top-right corner; the switches, debug and RUN/VREF headers, and
+  the 5 V / 3.3 V / GND bus strips are on the right side below it.
+- All GPIO and bus pins are male headers, for female Dupont jumpers.
 
 ## What's on the board
 

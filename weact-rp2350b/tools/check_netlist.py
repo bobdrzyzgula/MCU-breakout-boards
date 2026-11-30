@@ -8,7 +8,7 @@ from sexp import parse, find, find1
 spec = importlib.util.spec_from_file_location('m', os.path.join(os.path.dirname(__file__), 'make_schematic.py'))
 m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 want = collections.defaultdict(set)
-for ref, lib, val, pins in m.sch.comps:
+for ref, lib, val, pins, *_ in m.sch.comps:
     if ref.startswith('#'): continue
     for num, net in pins.items():
         if net: want[net].add((ref, num))

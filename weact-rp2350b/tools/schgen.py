@@ -133,7 +133,7 @@ class Schematic:
                 self.items.append([Sym('label'), net, [Sym('at'), px, py, la],
                                    [Sym('fields_autoplaced')], self._effects(justify=just),
                                    [Sym('uuid'), U()]])
-        self.comps.append((ref, libid, value, {p['number']: nets.get(p['number']) for p in pins}))
+        self.comps.append((ref, libid, value, {p['number']: nets.get(p['number']) for p in pins}, footprint, dict(props or {})))
         return (min(p['x'] for p in pins) if pins else 0, max(p['x'] for p in pins) if pins else 0,
                 min(ys), max(ys))
 
