@@ -143,14 +143,14 @@ for c in comps:
         side = 'bot' if gps[0] < 24 else 'top'
         xs = [col_x(gp_col(n)) for n in gps]
         place(c[0], sum(xs) / 4, ROWS[side]['RN'], 0)
-    if c[1] == '74xx:74HC244':
+    if c[1] == '74xx:74LS541':
         gps = sorted(int(v[2:]) for k, v in c[3].items() if v and v.startswith('GP'))
         side = 'bot' if gps[0] < 24 else 'top'
         xs = [col_x(gp_col(n)) for n in gps]
         place(c[0], sum(xs) / 8, ROWS[side]['U'], 90)
 # buffer decoupling caps: the 100nF cap whose net is that buffer's VCC, beside it
 ucaps = [c for c in comps if c[1] == 'Device:C' and c[2] == '100nF' and c[3].get('1', '').startswith('VCC_LED')]
-ubufs = [c for c in comps if c[1] == '74xx:74HC244']
+ubufs = [c for c in comps if c[1] == '74xx:74LS541']
 for cap, u in zip(ucaps, ubufs):
     ux, uy = pcbnew.ToMM(fps[u[0]].GetPosition().x), pcbnew.ToMM(fps[u[0]].GetPosition().y)
     place(cap[0], ux + 5.6, uy, 90)

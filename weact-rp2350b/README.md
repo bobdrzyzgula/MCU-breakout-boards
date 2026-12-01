@@ -19,7 +19,10 @@ The schematic is in [weact_rp2350b_breakout.pdf](weact_rp2350b_breakout.pdf).
 | `weact_rp2350b_breakout.kicad_pcb` | Board: outline, footprints placed (Bob's rearrangement), nets assigned; unrouted. **This file is now the master for placement** |
 | `MCU_breakout.pretty/` | Project footprint library (CH224A ESSOP-10) |
 | `tools/make_pcb.py` | Generated the first placement from the netlist. Rerunning it would overwrite the hand placement, so don't, unless starting over |
-| `tools/route.py` | Autoroutes with Freerouting and adds the ground pours (work in progress) |
+| `tools/route.py` | 2-layer Freerouting attempt (superseded) |
+| `tools/route4.py` | 4-layer routing: inner GND and 3V3 planes, fanout vias, fixed B.Cu GPIO lanes, Freerouting for the rest (work in progress) |
+| `tools/relayout_leds.py` | One-off: re-netted and re-placed the LED buffers and resistor packs for the 74LVC541 |
+| `tools/check_board.py` | Checks every pad on the board against the schematic netlist |
 
 The schematic is generated, so every connection is a net label on a pin rather
 than a drawn wire. To regenerate and check it:
@@ -112,7 +115,7 @@ the solder jumper beside the WeAct's U2 staying open.**
 
 ### GPIO LEDs
 
-Each GPIO drives an LED through a 74LVC244 buffer, so the LEDs don't load the
+Each GPIO drives an LED through a 74LVC541 buffer (flow-through pinout: inputs on one side, outputs on the other), so the LEDs don't load the
 pins: each pin sees only the buffer's input leakage and a few picofarads.
 
 - **SW2** powers all the LED banks. Turn it off to take the whole LED section's

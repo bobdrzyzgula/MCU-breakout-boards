@@ -17,7 +17,7 @@ FP = dict(
     R0603='Resistor_SMD:R_0603_1608Metric', R0805='Resistor_SMD:R_0805_2012Metric',
     C0603='Capacitor_SMD:C_0603_1608Metric', C0805='Capacitor_SMD:C_0805_2012Metric',
     C1206='Capacitor_SMD:C_1206_3216Metric', LED='LED_SMD:LED_0603_1608Metric',
-    RPACK='Resistor_SMD:R_Array_Convex_4x0603', TSOT6='Package_TO_SOT_SMD:TSOT-23-6',
+    RPACK='Resistor_SMD:R_Array_Convex_4x0402', TSOT6='Package_TO_SOT_SMD:TSOT-23-6',
     TSSOP20='Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm',
     USBC='Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12',
     PTC='Fuse:Fuse_1812_4532Metric', SMB='Diode_SMD:D_SMB',
@@ -168,7 +168,7 @@ for i in range(4):
     sch.add(ref('H'), 'Mechanical:MountingHole', 'M3', (700 + i * 15, 230), {}, FP['HOLE'])
 
 # ================================================================ LED BANKS
-sch.text('GPIO LEDs: 74LVC244 buffers so the LEDs do not load the pins.  SW2 powers all\n'
+sch.text('GPIO LEDs: 74LVC541 buffers so the LEDs do not load the pins.  SW2 powers all\n'
          'the LED banks; SW3 powers the GP40-47 (ADC) bank separately.  Unpowered LVC inputs are\n'
          'safe to drive (Ioff).  The LEDs are 1 k from 3.3 V, about 1.3 mA each.', (20, 335))
 c = Col(60, 360)
@@ -176,8 +176,12 @@ c.put('SW', 'Switch:SW_SPDT', 'LEDs ON/OFF', {'2': '+3V3', '1': 'VCC_LED', '3': 
 FLAG(c, 'VCC_LED')
 c.put('SW', 'Switch:SW_SPDT', 'ADC LEDs ON/OFF', {'2': 'VCC_LED', '1': 'VCC_LED_ADC', '3': None}, FP['SPDT'])
 FLAG(c, 'VCC_LED_ADC')
-A_PINS = ['2', '4', '6', '8', '17', '15', '13', '11']
-Y_PINS = ['18', '16', '14', '12', '3', '5', '7', '9']
+# 74LVC541: flow-through pinout, inputs A0-A7 on pins 2-9, outputs Y0-Y7 on 18-11
+# Bit order is reversed (GP n+0 on A7) so that, with the TSSOP-20's pin
+# chirality, each bank's inputs and outputs run in the same direction as its
+# LEDs on the board: every channel is then a straight flow-through.
+A_PINS = ['9', '8', '7', '6', '5', '4', '3', '2']
+Y_PINS = ['11', '12', '13', '14', '15', '16', '17', '18']
 for bank in range(6):
     x = 120 + bank * 120
     vcc = 'VCC_LED_ADC' if bank == 5 else 'VCC_LED'
@@ -187,14 +191,14 @@ for bank in range(6):
         n = 8 * bank + i
         nets[A_PINS[i]] = f'GP{n}'
         nets[Y_PINS[i]] = f'LEDY{n}'
-    c.put('U', '74xx:74HC244', '74LVC244', nets, FP['TSSOP20'])
+    c.put('U', '74xx:74LS541', '74LVC541', nets, FP['TSSOP20'])
     C(c, '100nF', vcc)
     c = Col(x + 45, 360, gap=10)
     for half in range(2):
         b = 8 * bank + 4 * half
-        c.put('RN', 'Device:R_Pack04', '1k x4',
-              {'1': f'LEDY{b}', '2': f'LEDY{b+1}', '3': f'LEDY{b+2}', '4': f'LEDY{b+3}',
-               '8': f'LEDA{b}', '7': f'LEDA{b+1}', '6': f'LEDA{b+2}', '5': f'LEDA{b+3}'}, FP['RPACK'])
+        c.put('RN', 'Device:R_Pack04', '1k x4',      # reversed for the same reason
+              {'4': f'LEDY{b}', '3': f'LEDY{b+1}', '2': f'LEDY{b+2}', '1': f'LEDY{b+3}',
+               '5': f'LEDA{b}', '6': f'LEDA{b+1}', '7': f'LEDA{b+2}', '8': f'LEDA{b+3}'}, FP['RPACK'])
     c = Col(x + 80, 360, gap=2.54)
     for i in range(8):
         n = 8 * bank + i
