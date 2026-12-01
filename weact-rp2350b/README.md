@@ -24,7 +24,7 @@ The schematic is in [weact_rp2350b_breakout.pdf](weact_rp2350b_breakout.pdf).
 | `tools/channels.py` | Routes the LED channels (lane → buffer → resistor pack → LED), buffer power vias, and the LED supply zones |
 | `tools/gridroute.py` | Grid (A*) router for everything still unconnected: power corner, switches, debug headers, bus strips |
 | `tools/route.py` | Old 2-layer Freerouting attempt (superseded) |
-| `tools/silk_labels.py` | Function labels for the power-corner controls: PD voltage jumper, slide switches, VIN OUT, PD OK |
+| `tools/silk_labels.py` | Function labels: PD voltage jumper, slide switches, VIN OUT, PD OK, and the SWD (J6) and RUN / VREF (J7) headers |
 | `tools/silk_tidy.py` | Silkscreen clean-up: hides references the board's labels already cover, one outline per S/V/G bank, moves colliding references |
 | `tools/check_board.py` | Checks every pad on the board against the schematic netlist |
 

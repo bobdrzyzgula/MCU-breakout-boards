@@ -18,10 +18,14 @@ TAG = 'silk_labels'          # kept in the text's group name so a rerun replaces
 
 b = pcbnew.LoadBoard(PCB)
 F = {f.GetReference(): f for f in b.GetFootprints()}
-for g in list(b.Groups()):
-    if g.GetName() == TAG:
-        for it in list(g.GetItems()): b.Remove(it)
-        b.Remove(g)
+old = [d for d in b.GetDrawings()
+       if d.GetClass() == 'PCB_TEXT' and d.GetParentGroup() is not None and d.GetParentGroup().GetName() == TAG]
+if old:      # rerun: drop the previous labels (pcbnew objects go stale after removals, so reload)
+    grp = old[0].GetParentGroup()
+    for d in old: grp.RemoveItem(d); b.Remove(d)
+    b.Remove(grp)
+    pcbnew.SaveBoard(PCB, b); b = pcbnew.LoadBoard(PCB)
+    F = {f.GetReference(): f for f in b.GetFootprints()}
 grp = pcbnew.PCB_GROUP(b); grp.SetName(TAG); b.Add(grp)
 
 def pad(ref, num):
@@ -79,6 +83,14 @@ text('+', xj - 6.4, yj1, size=1.0)
 text('-', xj - 6.4, yj2, size=1.0)
 text('VIN OUT 9-20V', xj - 8.4, (yj1 + yj2) / 2, rot=90)
 hide_ref('J2')
+
+# ---- J6 (SWD debug) and J7 (RUN / ADC VREF), beside the WeAct board
+for num, lab in (('1', 'SWCLK'), ('2', 'GND'), ('3', 'SWDIO')):
+    x, y = pad('J6', num); text(lab, x - 1.5, y, just=-1)
+x, y = pad('J6', '1'); text('SWD', x, y - 2.0)
+for num, lab in (('1', 'RUN (reset)'), ('2', 'ADC VREF'), ('3', '3V3'), ('4', 'GND')):
+    x, y = pad('J7', num); text(lab, x + 1.5, y, just=1)
+hide_ref('J6', 'J7')
 
 pcbnew.SaveBoard(PCB, b)
 print('silk labels added')
