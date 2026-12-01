@@ -24,6 +24,7 @@ The schematic is in [weact_rp2350b_breakout.pdf](weact_rp2350b_breakout.pdf).
 | `tools/channels.py` | Routes the LED channels (lane → buffer → resistor pack → LED), buffer power vias, and the LED supply zones |
 | `tools/gridroute.py` | Grid (A*) router for everything still unconnected: power corner, switches, debug headers, bus strips |
 | `tools/route.py` | Old 2-layer Freerouting attempt (superseded) |
+| `tools/silk_tidy.py` | Silkscreen clean-up: hides references the board's labels already cover, one outline per S/V/G bank, moves colliding references |
 | `tools/check_board.py` | Checks every pad on the board against the schematic netlist |
 
 The board is rebuilt from scratch in this order:
@@ -36,6 +37,7 @@ python3 tools/route4.py prep
 python3 tools/channels.py
 python3 tools/gridroute.py      # about 10 minutes
 python3 tools/route4.py pour
+python3 tools/silk_tidy.py
 ```
 
 Hand edits to the board would be lost by a rebuild, so once the layout is
@@ -72,10 +74,17 @@ sockets, switches and JST connector are hand-soldered).
   the top-right corner. Below it are VIN out, the 5 V / 3.3 V / GND bus strips
   and the three switches. The debug and RUN/VREF headers are just right of the
   WeAct.
-- **Prototyping area:** two plated-through grids on 0.1" pitch, about 70 × 135 mm
-  in the middle and 180 × 33 mm along the bottom. Each has a 3.3 V row and a GND
-  row along its top edge and a GND row and a 5 V row along its bottom edge; the
-  other holes are unconnected.
+- **Prototyping area:** a plated-through grid on 0.1" pitch in the middle, about
+  70 × 135 mm (28 × 54 holes), with a 3.3 V and a GND row along its top edge and
+  a GND and a 5 V row along its bottom edge; the other holes are unconnected.
+- **Signal buses:** the lower grid (55 × 14 holes) has the same rails, but its
+  ten inner rows are each joined end to end as buses B1–B10, like the rails of a
+  breadboard. Each bus starts at a pin of the bus header (J31) at the MCU end, so
+  any GPIO's S pin can be jumpered onto any bus. B1 and B2 are also the I²C bus
+  to the OLED docks: **B1 = SDA, B2 = SCL**, with 4.7 kΩ pull-ups to 3.3 V.
+- **Pushbuttons:** ten, in a column between the GPIO blocks and the middle grid,
+  with their header (J30, pins 1–10) below the debug headers.
+- **OLED docks:** bottom right, below the bus strips (see below).
 - All GPIO and bus pins are male headers, for female Dupont jumpers.
 - The PD input path (connector → fuse → regulators and VIN out) is routed
   1.2 mm wide wherever it fits; it narrows to 0.6–0.8 mm only for a few
@@ -141,6 +150,42 @@ the solder jumper beside the WeAct's U2 staying open.**
 - Debug header (SWCLK, GND, SWDIO, in the Raspberry Pi debug-connector order).
 - RUN / ADC VREF header.
 
+### Pushbuttons
+
+Ten SMD tact switches (XKB TS-1187A, assembled by JLCPCB). Each switches to
+ground through a 1 kΩ resistor, and its header pin has a 10 kΩ pull-up to
+3.3 V, so a pin reads high, and about 0.3 V when the button is pressed. Jumper
+J30 pin *n* to any GPIO's S pin.
+
+- No internal pull-up or pull-down is needed. That also sidesteps the RP2350's
+  E9 erratum, where an input using the internal pull-down can stick partway high.
+- The 1 kΩ limits the current to about 3 mA if the GPIO is accidentally set as
+  an output driving high while the button is pressed.
+- There's no hardware debounce; debounce in software.
+
+### OLED docks
+
+Two 4-pin female sockets, one for each of the two common I²C OLED pinouts,
+which are mirror images of each other. Both docks are on B1 (SDA) and B2 (SCL)
+and powered from **3.3 V only**, so a module's own pull-ups go to 3.3 V, and the
+1.5" SH1107 module, which is rated 2.8–3.3 V, isn't overdriven. Both can be
+fitted at the same time, but only if their I²C addresses differ: most of
+these modules default to 0x3C, and some have a solder jumper or resistor to
+change it to 0x3D.
+
+| Dock | Module | Pins, left to right (display side up) | Size | Mounting holes |
+|---|---|---|---|---|
+| J32 (upper) | 1.3" SH1106, 128 × 64 | VDD GND SCK SDA | 35.4 × 33.5 mm | M2.5, 30.4 × 28.5 mm apart |
+| J33 (lower) | 1.5" SH1107, 128 × 128 | SDA SCL GND VCC | 34 × 47 mm | M2, 29 × 42 mm apart |
+
+**Check the pin order on your module against the silkscreen before plugging it
+in.** These modules come from many makers, and a module with the other pinout
+plugged into the wrong dock gets its supply reversed. The module outline is
+drawn on the silkscreen.
+
+Use nylon standoffs at the four corner holes, sized to the height of the female
+socket plus the module's pins.
+
 ### GPIO LEDs
 
 Each GPIO drives an LED through a 74LVC541 buffer (flow-through pinout: inputs on one side, outputs on the other), so the LEDs don't load the
@@ -203,8 +248,14 @@ photos in this project show the board rotated 180°.
    (2.1 × 3.1 mm) is an estimate: WCH's drawing doesn't dimension it. Check it
    against the LCSC/EasyEDA footprint for C42459160 before ordering.
 5. **Layout review.** The routing is machine-made. It passes DRC, but it
-   hasn't had a human look yet: silkscreen overlaps (cosmetic) remain, and the
-   S/V/G header courtyards overlap by design, since the rows sit 2.54 mm apart.
+   hasn't had a human look yet. The S/V/G header courtyards overlap by design,
+   since the rows sit 2.54 mm apart.
+6. **OLED dock dimensions.** The module outlines, hole spacing and header
+   position come from the sellers' drawings and photos: the 1.5" from a
+   dimensioned drawing, the 1.3" from its stated 35.4 × 33.5 mm size and the
+   usual 2.5 mm hole inset, with the header assumed centred, 1.6 mm from the top
+   edge. Measure a real module of each kind (header pin 1 to the nearest
+   mounting hole) before ordering.
 
 ## Safety
 

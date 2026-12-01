@@ -33,6 +33,8 @@ FP = dict(
     DPDT='Button_Switch_THT:SW_CK_JS202011CQN_DPDT_Straight',
     SPDT='Button_Switch_THT:SW_Slide_SPDT_Straight_CK_OS102011MS2Q',
     HOLE='MountingHole:MountingHole_3.2mm_M3',
+    TACT='Button_Switch_SMD:SW_Push_1P1T_XKB_TS-1187A',
+    HOLE_M2='MountingHole:MountingHole_2.2mm_M2', HOLE_M25='MountingHole:MountingHole_2.7mm_M2.5',
 )
 
 refc = {}
@@ -203,6 +205,39 @@ for bank in range(6):
     for i in range(8):
         n = 8 * bank + i
         c.put('D', 'Device:LED', f'GP{n}', {'2': f'LEDA{n}', '1': 'GND'}, FP['LED'])
+
+# ================================================================ PUSHBUTTONS
+sch.text('PUSHBUTTONS: ten SMD tact switches to GND.  Each goes through 1 k to its header pin, which has\n'
+         'a 10 k pull-up to 3.3 V: reads high, about 0.3 V when pressed.  The 1 k limits the current to\n'
+         'about 3 mA if the GPIO is accidentally set as an output driving high.  No internal pull is\n'
+         'needed, which also avoids the RP2350-E9 pull-down erratum.', (20, 465))
+for i in range(10):
+    c = Col(40 + i * 28, 490, gap=6)
+    c.put('SW', 'Switch:SW_Push', f'BTN{i + 1}', {'1': 'GND', '2': f'BTN{i + 1}_SW'}, FP['TACT'], LCSC('C318884'))
+    R(c, '1k', f'BTN{i + 1}_SW', f'BTN{i + 1}')
+    R(c, '10k', '+3V3', f'BTN{i + 1}')
+c = Col(330, 490)
+c.put('J', 'Connector_Generic:Conn_01x10', 'BUTTONS 1-10', {str(i + 1): f'BTN{i + 1}' for i in range(10)}, FP['HDR1x10'])
+
+# ================================================================ SIGNAL BUSES, OLED DOCKS
+sch.text('SIGNAL BUSES: ten rows of the lower prototyping grid are bussed (B1-B10), each starting at a pin\n'
+         'of the bus header at the MCU end; jumper any GPIO onto any bus.  B1 = SDA and B2 = SCL also run\n'
+         'to the two OLED docks, with 4.7 k pull-ups to 3.3 V.  The docks are powered from 3.3 V only\n'
+         '(the 1.5 in SH1107 module is rated 2.8-3.3 V, and module pull-ups must not go to 5 V).\n'
+         'The two common module pinouts are mirror images, so there is one dock for each.', (380, 465))
+c = Col(400, 490)
+c.put('J', 'Connector_Generic:Conn_01x10', 'BUS B1-B10', {str(i + 1): f'BUS{i + 1}' for i in range(10)}, FP['HDR1x10'])
+c = Col(450, 490, gap=9)
+R(c, '4.7k', '+3V3', 'BUS1')
+R(c, '4.7k', '+3V3', 'BUS2')
+c = Col(500, 490, gap=12)
+c.put('J', 'Connector_Generic:Conn_01x04', 'OLED 1.3in: VDD GND SCK SDA',
+      {'1': '+3V3', '2': 'GND', '3': 'BUS2', '4': 'BUS1'}, FP['SOCK1x04'])
+c.put('J', 'Connector_Generic:Conn_01x04', 'OLED 1.5in: SDA SCL GND VCC',
+      {'1': 'BUS1', '2': 'BUS2', '3': 'GND', '4': '+3V3'}, FP['SOCK1x04'])
+for i in range(4):
+    sch.add(ref('H'), 'Mechanical:MountingHole', 'M2.5 (1.3in OLED)', (580 + i * 15, 495), {}, FP['HOLE_M25'])
+    sch.add(ref('H'), 'Mechanical:MountingHole', 'M2 (1.5in OLED)', (580 + i * 15, 515), {}, FP['HOLE_M2'])
 
 sch.write(OUT)
 print('wrote', OUT, 'parts:', len(sch.comps))

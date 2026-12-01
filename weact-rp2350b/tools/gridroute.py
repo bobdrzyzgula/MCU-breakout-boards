@@ -84,11 +84,11 @@ def init():
             for li, L in enumerate(LAYERS):
                 if not p.IsOnLayer(L) and p.GetDrillSize().x == 0: continue
                 ps = pcbnew.SHAPE_POLY_SET()
-                if p.IsOnLayer(L):
+                if p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH or not p.IsOnLayer(L):
+                    code = -3              # bare hole, no copper: hole clearance (0.25) applies
+                    p.TransformHoleToPolygon(ps, MM(0.1), MM(0.005))
+                else:
                     p.TransformShapeToPolygon(ps, L, 0, MM(0.005))
-                else:                      # NPTH: the hole itself is an obstacle
-                    code = -3
-                    p.TransformHoleToPolygon(ps, 0, MM(0.005))
                 for k in range(ps.OutlineCount()):
                     ol = ps.Outline(k)
                     pts = np.array([(TOMM(ol.CPoint(m).x), TOMM(ol.CPoint(m).y)) for m in range(ol.PointCount())])
@@ -111,13 +111,21 @@ def init():
             paint_seg(li, TOMM(t.GetStart().x), TOMM(t.GetStart().y), TOMM(t.GetEnd().x), TOMM(t.GetEnd().y),
                       TOMM(t.GetWidth()), code, net in POWER)
 
+    # keep routing out of the proto grids' interiors (tracks hidden between the
+    # holes would be in the way of anyone building there); the outer ring of
+    # pads, where the rails and buses are fed, stays reachable
+    for fp in b.GetFootprints():
+        if not fp.GetReference().startswith('PROTO'): continue
+        xs = [TOMM(p.GetPosition().x) for p in fp.Pads()]; ys = [TOMM(p.GetPosition().y) for p in fp.Pads()]
+        i0, i1, j0, j1 = cells_box(min(xs) + 1.27, min(ys) + 1.27, max(xs) - 1.27, max(ys) - 1.27)
+        for o in own:
+            sub = o[i0:i1, j0:j1]; sub[sub == -1] = -3
+
 # ---------------------------------------------------------------- ratsnest
 RATS = r"""
 import sys, re, os, json, tempfile, pcbnew
 b2 = pcbnew.LoadBoard(sys.argv[1])
 codes = {p.GetNetname(): p.GetNetCode() for fp in b2.GetFootprints() for p in fp.Pads()}
-for fp in list(b2.GetFootprints()):
-    if fp.GetReference().startswith('PROTO'): b2.Remove(fp)
 pcbnew.ZONE_FILLER(b2).Fill(b2.Zones())
 rpt = tempfile.mktemp(suffix='.rpt')
 pcbnew.WriteDRCReport(b2, rpt, pcbnew.EDA_UNITS_MILLIMETRES, True)
@@ -132,7 +140,7 @@ print('JSON' + json.dumps(out))
 """
 
 def ratsnest():
-    """Unconnected pairs from KiCad's DRC (in a subprocess; proto grids left out)."""
+    """Unconnected pairs from KiCad's DRC (in a subprocess)."""
     import subprocess, json
     r = subprocess.run([sys.executable, '-c', RATS, PCB], capture_output=True, text=True)
     line = [l for l in r.stdout.splitlines() if l.startswith('JSON')][0]

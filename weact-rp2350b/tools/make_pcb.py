@@ -182,6 +182,40 @@ for r, (x, y, rot) in POWER_PLACE.items():
 place('J6', 50.0, 77.0, 0)                       # debug, beside the WeAct board
 place('J7', 55.0, 75.0, 0)                       # RUN / VREF
 
+# ------------------------------------------------------------------ pushbuttons
+# A column of ten in the free strip between the GPIO blocks and the middle
+# proto grid, with each button's 10k pull-up and 1k series resistor beside it.
+# Their header runs across below the debug headers.
+BX, BY0, BP = 72.0, 47.0, 7.5
+for i in range(10):
+    y = BY0 + BP * i
+    place(f'SW{4 + i}', BX, y, 90)
+    place(f'R{11 + 2 * i}', 76.0, y - 1.6, 90)          # 10k pull-up
+    place(f'R{10 + 2 * i}', 76.0, y + 1.6, 90)          # 1k series
+    fps[f'SW{4 + i}'].Reference().SetVisible(False)
+    for r in (f'R{11 + 2 * i}', f'R{10 + 2 * i}'): fps[r].Reference().SetVisible(False)
+place_by_pads('J30', {'1': (44.45, 89.5), '2': (46.99, 89.5)})
+
+# ------------------------------------------------------------------ OLED docks
+# Two docks for the two common 4-pin I2C OLED pinouts (mirror images of each
+# other), below the bus strips. Both can be fitted at once. Module outlines,
+# hole and header positions from the sellers' drawings: VERIFY ON A REAL MODULE.
+OLED13 = dict(x0=153.5, y0=111.0, w=35.4, h=33.5, pin_dy=1.6)   # SH1106 128x64
+OLED15 = dict(x0=153.5, y0=148.5, w=34.0, h=47.0, pin_dy=2.4)   # SH1107 128x128
+for (jref, hrefs, d) in (('J32', ('H5', 'H7', 'H9', 'H11'), OLED13), ('J33', ('H6', 'H8', 'H10', 'H12'), OLED15)):
+    xc, yp = d['x0'] + d['w'] / 2, d['y0'] + d['pin_dy']
+    place_by_pads(jref, {'1': (xc - 3.81, yp), '2': (xc - 1.27, yp)})   # pin 1 at the left
+    x1, y1 = d['x0'] + d['w'], d['y0'] + d['h']
+    for h, (hx, hy) in zip(hrefs, ((d['x0'] + 2.5, d['y0'] + 2.5), (x1 - 2.5, d['y0'] + 2.5),
+                                  (d['x0'] + 2.5, y1 - 2.5), (x1 - 2.5, y1 - 2.5))):
+        place(h, hx, hy); fps[h].Reference().SetVisible(False)
+# CH224A exposed pad and its thermal vias: solid pour connection (thermal
+# spokes can't reach vias that sit inside the pad; KiCad 9 flags them)
+for pd in fps['U1'].Pads():
+    if pd.GetNumber() == '0': pd.SetZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
+place('R30', 192.5, 120.0, 0)                    # SDA / SCL pull-ups
+place('R31', 192.5, 122.5, 0)
+
 # reference text off where parts are packed at 2.54 mm pitch (still on F.Fab)
 for c in comps:
     if (c[1] == 'Device:LED' and c[2].startswith('GP')) or c[1] == 'Device:R_Pack04':
@@ -212,15 +246,27 @@ for a, b2 in (((MX, MY), (mx2, MY)), ((mx2, MY), (mx2, my2)), ((mx2, my2), (MX, 
     sline(a[0], a[1], b2[0], b2[1])
 silk('WeAct RP2350B', MX + 18, MY + 18, 0, 1.2)
 silk('USB-C this side', MX + 6.5, MY + 13, 90, 0.9)
-silk('WeAct RP2350B breakout', 60.0, 88.0, 0, 1.5)
-silk('Claude, for B. Drzyzgula  MIT', 60.0, 91.0, 0, 0.9)
+silk('WeAct RP2350B breakout', 56.0, 65.0, 0, 1.2)
+silk('Claude, for B. Drzyzgula  MIT', 56.0, 68.0, 0, 0.9)
+# buttons: numbers beside each switch, and on the header
+for i in range(10):
+    silk(str(i + 1), 68.55, BY0 + BP * i, 90, 0.8)
+    silk(str(i + 1), 44.45 + 2.54 * i, 87.4, 0, 0.8)
+silk('BUTTONS (low when pressed)', 55.9, 92.0, 0, 0.9)
+# OLED docks: module outlines and pinouts
+def srect(x0, y0, x1, y1):
+    sline(x0, y0, x1, y0); sline(x1, y0, x1, y1); sline(x1, y1, x0, y1); sline(x0, y1, x0, y0)
+for d, lab in ((OLED13, '1.3in OLED  VDD GND SCK SDA  (3.3 V)'), (OLED15, '1.5in OLED  SDA SCL GND VCC  (3.3 V)')):
+    srect(d['x0'], d['y0'], d['x0'] + d['w'], d['y0'] + d['h'])
+    silk(lab, d['x0'] + d['w'] / 2, d['y0'] + d['pin_dy'] + 3.0, 0, 0.9)
+silk('I2C: B1 = SDA, B2 = SCL', 171.2, 146.6, 0, 0.9)
 
 # ------------------------------------------------------------------ prototyping area
 # Board-only footprints (not in the schematic): plated 0.1" grids of isolated
 # pads, each with rails: +3V3 and GND along the top, GND and +5V along the
 # bottom. GND and +3V3 rail pads join the inner planes; +5V rail pads are
 # chained with a B.Cu track and fed from the 5 V bus.
-def proto(name, x0, y0, cols, rows):
+def proto(name, x0, y0, cols, rows, buses=None):
     fp = pcbnew.FOOTPRINT(board); fp.SetReference(name); fp.SetValue('proto grid')
     fp.SetAttributes(pcbnew.FP_THROUGH_HOLE | pcbnew.FP_BOARD_ONLY | pcbnew.FP_EXCLUDE_FROM_BOM | pcbnew.FP_EXCLUDE_FROM_POS_FILES)
     fp.SetPosition(pcbnew.VECTOR2I(MM(x0), MM(y0))); board.Add(fp)
@@ -236,18 +282,30 @@ def proto(name, x0, y0, cols, rows):
             pd.SetPos0(pcbnew.VECTOR2I(MM(2.54 * c), MM(2.54 * r)))
             pd.SetPosition(pcbnew.VECTOR2I(MM(x0 + 2.54 * c), MM(y0 + 2.54 * r)))
             if r in rail: pd.SetNet(net(rail[r]))
+            if buses and r in buses: pd.SetNet(net(buses[r]))
     ys = y0 + 2.54 * (rows - 1)
     t = pcbnew.PCB_TRACK(board); t.SetStart(pcbnew.VECTOR2I(MM(x0), MM(ys)))
     t.SetEnd(pcbnew.VECTOR2I(MM(x0 + 2.54 * (cols - 1)), MM(ys))); t.SetWidth(MM(0.6))
     t.SetLayer(pcbnew.B_Cu); t.SetNet(net('+5V')); t.SetLocked(True); board.Add(t)
+    # bus rows: chained on B.Cu from the bus header (one pitch left of the grid)
+    for r, bn in (buses or {}).items():
+        yb = y0 + 2.54 * r
+        t = pcbnew.PCB_TRACK(board); t.SetStart(pcbnew.VECTOR2I(MM(x0 - 2.54), MM(yb)))
+        t.SetEnd(pcbnew.VECTOR2I(MM(x0 + 2.54 * (cols - 1)), MM(yb))); t.SetWidth(MM(0.4))
+        t.SetLayer(pcbnew.B_Cu); t.SetNet(net(bn)); t.SetLocked(True); board.Add(t)
+        silk('B' + bn[3:], x0 - 6.0, yb, 0, 0.9)
     for c in range(0, cols, 5):
         silk(str(c + 1), x0 + 2.54 * c, y0 - 2.2, 0, 0.9)
-    for r in range(2, rows - 2, 5):
-        silk(str(r - 1), x0 - 2.4, y0 + 2.54 * r, 0, 0.9)
+    if not buses:
+        for r in range(2, rows - 2, 5):
+            silk(str(r - 1), x0 - 2.4, y0 + 2.54 * r, 0, 0.9)
     silk('3V3', x0 + 2.54 * cols + 0.6, y0, 0, 0.8); silk('GND', x0 + 2.54 * cols + 0.8, y0 + 2.54, 0, 0.8)
     silk('GND', x0 + 2.54 * cols + 0.8, ys - 2.54, 0, 0.8); silk('5V', x0 + 2.54 * cols + 0.4, ys, 0, 0.8)
 proto('PROTO1', 80.01, 10.16, 28, 54)
-proto('PROTO2', 10.16, 152.40, 71, 14)
+proto('PROTO2', 10.16, 152.40, 55, 14, buses={r: f'BUS{r - 1}' for r in range(2, 12)})
+place_by_pads('J31', {'1': (10.16 - 2.54, 152.40 + 2 * 2.54), '2': (10.16 - 2.54, 152.40 + 3 * 2.54)})
+silk('SDA', 10.16 + 2.54 * 55 + 1.0, 152.40 + 2 * 2.54, 0, 0.8)
+silk('SCL', 10.16 + 2.54 * 55 + 1.0, 152.40 + 3 * 2.54, 0, 0.8)
 
 pcbnew.SaveBoard(OUT, board)
 print('wrote', OUT, len(fps), 'footprints,', len(nets), 'nets')
