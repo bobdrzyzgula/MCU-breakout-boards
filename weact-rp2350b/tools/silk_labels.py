@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+# Function labels on the silkscreen for the power-corner controls: the PD
+# voltage jumper, the three slide switches and the VIN OUT connector. Run
+# before tools/silk_tidy.py, which then keeps references clear of these.
+# Written by Claude at Bob Drzyzgula's direction. MIT license.
+#
+#   python3 tools/silk_labels.py [board.kicad_pcb]
+#
+# Slide-switch convention (C&K OS / JS series): with the actuator at the
+# terminal-1 end, terminals 1-2 (and 4-5) are closed.
+import os, sys
+import pcbnew
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PCB = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(HERE), 'weact_rp2350b_breakout.kicad_pcb')
+MM, TOMM = pcbnew.FromMM, pcbnew.ToMM
+TAG = 'silk_labels'          # kept in the text's group name so a rerun replaces them
+
+b = pcbnew.LoadBoard(PCB)
+F = {f.GetReference(): f for f in b.GetFootprints()}
+for g in list(b.Groups()):
+    if g.GetName() == TAG:
+        for it in list(g.GetItems()): b.Remove(it)
+        b.Remove(g)
+grp = pcbnew.PCB_GROUP(b); grp.SetName(TAG); b.Add(grp)
+
+def pad(ref, num):
+    for p in F[ref].Pads():
+        if p.GetNumber() == num:
+            return TOMM(p.GetPosition().x), TOMM(p.GetPosition().y)
+
+def text(s, x, y, rot=0, size=0.8, just=0):
+    t = pcbnew.PCB_TEXT(b); t.SetText(s); t.SetLayer(pcbnew.F_SilkS)
+    t.SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))
+    t.SetTextSize(pcbnew.VECTOR2I(MM(size), MM(size))); t.SetTextThickness(MM(0.15 if size < 1 else 0.18))
+    t.SetTextAngle(pcbnew.EDA_ANGLE(rot, pcbnew.DEGREES_T))
+    if just < 0: t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_RIGHT)
+    if just > 0: t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_LEFT)
+    b.Add(t); grp.AddItem(t)
+
+def hide_ref(*refs):
+    for r in refs: F[r].Reference().SetVisible(False)
+
+# ---- JP1: PD voltage select (rows top to bottom: 9, 12, 15 V; open = 20 V)
+x1, y9 = pad('JP1', '1'); _, y12 = pad('JP1', '3'); _, y15 = pad('JP1', '5'); x2, _ = pad('JP1', '2')
+for v, y in (('9V', y9), ('12V', y12), ('15V', y15)):
+    text(v, x1 - 1.4, y, just=-1)
+xm = (x1 + x2) / 2
+text('PD VOLTAGE', xm, y9 - 2.3)
+text('open = 20V', xm, y15 + 2.3)
+hide_ref('JP1')
+
+# ---- PD OK LED and the USB-C input
+xd, yd = F['D2'].GetPosition().x, F['D2'].GetPosition().y
+text('PD OK', TOMM(xd) - 2.4, TOMM(yd), just=-1)
+hide_ref('D2')
+
+# ---- slide switches: function down the left side, positions at the ends
+def slide(ref, pin_on, pin_off, on, off, title):
+    xo, yo = pad(ref, pin_on); _, yf = pad(ref, pin_off)
+    s = 1 if yo > yf else -1                     # direction from OFF end to ON end
+    text(on, xo - 3.3, yo + s * 1.4, just=-1)
+    text(off, xo - 3.3, yf - s * 1.4, just=-1)
+    text(title, 197.9, (yo + yf) / 2, rot=90)          # along the board edge
+    hide_ref(ref)
+slide('SW2', '1', '3', 'ON', 'OFF', 'GPIO LEDs')
+slide('SW3', '1', '3', 'ON', 'OFF', 'ADC LEDs')
+# SW1 (DPDT): actuator at the 1/4 end -> EN_3V3 released, WeAct LDO disabled
+xs1, ys1 = pad('SW1', '1'); _, ys3 = pad('SW1', '3')
+s = 1 if ys1 > ys3 else -1
+text('BOARD', xs1 - 1.6, ys1 + s * 1.5, just=-1)
+text('WEACT USB', xs1 - 1.6, ys3 - s * 1.5, just=-1)
+text('POWER', 197.9, (ys1 + ys3) / 2, rot=90)
+hide_ref('SW1')
+
+# ---- J2: VIN OUT (raw PD voltage)
+xj, yj1 = pad('J2', '1'); _, yj2 = pad('J2', '2')
+text('+', xj - 6.4, yj1, size=1.0)
+text('-', xj - 6.4, yj2, size=1.0)
+text('VIN OUT 9-20V', xj - 8.4, (yj1 + yj2) / 2, rot=90)
+hide_ref('J2')
+
+pcbnew.SaveBoard(PCB, b)
+print('silk labels added')

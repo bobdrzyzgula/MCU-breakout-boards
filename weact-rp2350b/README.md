@@ -24,6 +24,7 @@ The schematic is in [weact_rp2350b_breakout.pdf](weact_rp2350b_breakout.pdf).
 | `tools/channels.py` | Routes the LED channels (lane → buffer → resistor pack → LED), buffer power vias, and the LED supply zones |
 | `tools/gridroute.py` | Grid (A*) router for everything still unconnected: power corner, switches, debug headers, bus strips |
 | `tools/route.py` | Old 2-layer Freerouting attempt (superseded) |
+| `tools/silk_labels.py` | Function labels for the power-corner controls: PD voltage jumper, slide switches, VIN OUT, PD OK |
 | `tools/silk_tidy.py` | Silkscreen clean-up: hides references the board's labels already cover, one outline per S/V/G bank, moves colliding references |
 | `tools/check_board.py` | Checks every pad on the board against the schematic netlist |
 
@@ -37,6 +38,7 @@ python3 tools/route4.py prep
 python3 tools/channels.py
 python3 tools/gridroute.py      # about 10 minutes
 python3 tools/route4.py pour
+python3 tools/silk_labels.py
 python3 tools/silk_tidy.py
 ```
 
@@ -129,6 +131,12 @@ sockets, switches and JST connector are hand-soldered).
 |---|---|---|
 | **BOARD** | the AP63203 on the breakout | off (EN held low) |
 | **WEACT USB** | the WeAct's LDO, powered from the WeAct's own USB-C | on |
+
+The silkscreen marks each slide switch's positions (BOARD / WEACT USB on SW1,
+ON / OFF on the two LED switches). Those labels assume the usual C&K
+convention: with the actuator at the terminal-1 end (the end with the small
+triangle), terminals 1–2 are connected. Check one switch with a meter before
+relying on the labels.
 
 The switch only drives enable pins, so no supply current goes through it. Its
 two poles change together, so the breakout's 3.3 V regulator and the WeAct's

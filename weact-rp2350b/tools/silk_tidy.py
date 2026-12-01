@@ -47,7 +47,7 @@ for fp, g in kill:
 def sline(x1, y1, x2, y2):
     s = pcbnew.PCB_SHAPE(b); s.SetShape(pcbnew.SHAPE_T_SEGMENT); s.SetLayer(pcbnew.F_SilkS); s.SetWidth(MM(0.12))
     s.SetStart(pcbnew.VECTOR2I(MM(x1), MM(y1))); s.SetEnd(pcbnew.VECTOR2I(MM(x2), MM(y2))); b.Add(s)
-for x0, y0, x1, y1 in banks.values():
+for x0, y0, x1, y1 in (banks.values() if kill else []):      # (already done on a rerun)
     x0, y0, x1, y1 = x0 - 1.33, y0 - 1.33, x1 + 1.33, y1 + 1.33
     sline(x0, y0, x1, y0); sline(x1, y0, x1, y1); sline(x1, y1, x0, y1); sline(x0, y1, x0, y0)
 # (pcbnew's SWIG objects go stale after removing items: save and reload)
