@@ -34,6 +34,7 @@ FP = dict(
     SPDT='Button_Switch_THT:SW_Slide_SPDT_Straight_CK_OS102011MS2Q',
     HOLE='MountingHole:MountingHole_3.2mm_M3',
     TACT='Button_Switch_SMD:SW_Push_1P1T_XKB_TS-1187A',
+    POT='MCU_breakout:Pot_Bourns_PTV09_3296W_Combo',
     HOLE_M2='MountingHole:MountingHole_2.2mm_M2', HOLE_M25='MountingHole:MountingHole_2.7mm_M2.5',
 )
 
@@ -238,6 +239,16 @@ c.put('J', 'Connector_Generic:Conn_01x04', 'OLED 1.5in: SDA SCL GND VCC',
 for i in range(4):
     sch.add(ref('H'), 'Mechanical:MountingHole', 'M2.5 (1.3in OLED)', (580 + i * 15, 495), {}, FP['HOLE_M25'])
     sch.add(ref('H'), 'Mechanical:MountingHole', 'M2 (1.5in OLED)', (580 + i * 15, 515), {}, FP['HOLE_M2'])
+
+# ================================================================ POTENTIOMETERS
+sch.text('POTENTIOMETERS: six hand-fitted locations, each taking a Bourns PTV09A-1 (9 mm knob pot,\n'
+         'linear or audio taper) or a Bourns 3296W (25-turn trimmer).  Nothing else is connected:\n'
+         'each pot goes only to its own 3-pin header (end, wiper, end), to be jumpered anywhere.', (20, 545))
+for i in range(6):
+    c = Col(40 + i * 40, 565, gap=12)
+    n = i + 1
+    c.put('RV', 'Device:R_Potentiometer', 'PTV09A-1 or 3296W', {'1': f'POT{n}_A', '2': f'POT{n}_W', '3': f'POT{n}_B'}, FP['POT'])
+    c.put('J', 'Connector_Generic:Conn_01x03', f'POT{n}', {'1': f'POT{n}_A', '2': f'POT{n}_W', '3': f'POT{n}_B'}, FP['HDR1x03'])
 
 sch.write(OUT)
 print('wrote', OUT, 'parts:', len(sch.comps))

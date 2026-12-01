@@ -301,7 +301,17 @@ def proto(name, x0, y0, cols, rows, buses=None):
             silk(str(r - 1), x0 - 2.4, y0 + 2.54 * r, 0, 0.9)
     silk('3V3', x0 + 2.54 * cols + 0.6, y0, 0, 0.8); silk('GND', x0 + 2.54 * cols + 0.8, y0 + 2.54, 0, 0.8)
     silk('GND', x0 + 2.54 * cols + 0.8, ys - 2.54, 0, 0.8); silk('5V', x0 + 2.54 * cols + 0.4, ys, 0, 0.8)
-proto('PROTO1', 80.01, 10.16, 28, 54)
+proto('PROTO1', 80.01, 22.86, 28, 49)
+
+# ------------------------------------------------------------------ potentiometers
+# Six hand-fitted pot locations across the top edge (PTV09A-1 or 3296W). The
+# pot bodies face the board edge and each 3-pin header sits on the grid side,
+# so jumpers don't have to cross the pots.
+for i in range(6):
+    x, y = 75.85 + 14.0 * i, 14.0
+    place(f'RV{i + 1}', x, y, 180)
+    place_by_pads(f'J{34 + i}', {'1': (x + 2.54, y + 4.6), '2': (x, y + 4.6)})
+    fps[f'J{34 + i}'].Reference().SetVisible(False)
 proto('PROTO2', 10.16, 152.40, 55, 14, buses={r: f'BUS{r - 1}' for r in range(2, 12)})
 place_by_pads('J31', {'1': (10.16 - 2.54, 152.40 + 2 * 2.54), '2': (10.16 - 2.54, 152.40 + 3 * 2.54)})
 silk('SDA', 10.16 + 2.54 * 55 + 1.0, 152.40 + 2 * 2.54, 0, 0.8)

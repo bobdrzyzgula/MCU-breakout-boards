@@ -17,7 +17,7 @@ The schematic is in [weact_rp2350b_breakout.pdf](weact_rp2350b_breakout.pdf).
 | `tools/make_schematic.py` | Generates the schematic. The netlist is defined there. |
 | `tools/check_netlist.py` | Checks KiCad's exported netlist against what the generator intended |
 | `weact_rp2350b_breakout.kicad_pcb` | The routed board |
-| `MCU_breakout.pretty/` | Project footprint library (CH224A ESSOP-10) |
+| `MCU_breakout.pretty/` | Project footprint library (CH224A ESSOP-10; PTV09/3296W combination pot) |
 | `tools/make_pcb.py` | Generates the placement and the proto grids from the netlist |
 | `tools/relayout_leds.py` | Nets and orients the 74LVC541 buffers and resistor packs |
 | `tools/route4.py` | `prep`: 4 layers, inner GND and 3.3 V planes, fanout vias, fixed B.Cu GPIO lanes. `pour`: GND pours on both outer layers |
@@ -75,7 +75,7 @@ sockets, switches and JST connector are hand-soldered).
   and the three switches. The debug and RUN/VREF headers are just right of the
   WeAct.
 - **Prototyping area:** a plated-through grid on 0.1" pitch in the middle, about
-  70 × 135 mm (28 × 54 holes), with a 3.3 V and a GND row along its top edge and
+  70 × 122 mm (28 × 49 holes), with a 3.3 V and a GND row along its top edge and
   a GND and a 5 V row along its bottom edge; the other holes are unconnected.
 - **Signal buses:** the lower grid (55 × 14 holes) has the same rails, but its
   ten inner rows are each joined end to end as buses B1–B10, like the rails of a
@@ -85,6 +85,8 @@ sockets, switches and JST connector are hand-soldered).
 - **Pushbuttons:** ten, in a column between the GPIO blocks and the middle grid,
   with their header (J30, pins 1–10) below the debug headers.
 - **OLED docks:** bottom right, below the bus strips (see below).
+- **Potentiometers:** six locations along the top edge, above the middle grid
+  (see below).
 - All GPIO and bus pins are male headers, for female Dupont jumpers.
 - The PD input path (connector → fuse → regulators and VIN out) is routed
   1.2 mm wide wherever it fits; it narrows to 0.6–0.8 mm only for a few
@@ -185,6 +187,32 @@ drawn on the silkscreen.
 
 Use nylon standoffs at the four corner holes, sized to the height of the female
 socket plus the module's pins.
+
+### Potentiometers
+
+Six hand-soldered locations, RV1–RV6, along the top edge. Each pot is wired
+only to its own 3-pin header (J34–J39) just below it, on the grid side, in
+the same order as the pot's pins: end, wiper (centre), end. Jumper them
+anywhere.
+
+Each location takes either of two Bourns series. The PTV09's pins are 2.50 mm
+apart and the 3296W's 2.54 mm, so the holes are 1.0 mm on a 2.52 mm pitch and
+fit both.
+
+| | Bourns PTV09A-1 (vertical) | Bourns 3296W |
+|---|---|---|
+| Type | 9 mm knob pot, single turn | 3/8" trimmer, 25 turns, top adjust |
+| Element | Carbon | Cermet |
+| Taper | Linear (B) or audio (A) | Linear |
+| Range | 1 kΩ to 1 MΩ | 10 Ω to 2 MΩ |
+| Tolerance | ±20 % | ±10 % |
+| Limits | 0.05 W, 20 V DC | 0.5 W, ±100 ppm/°C |
+
+Use the PTV09 for something you turn by hand, and the only choice here with
+an audio taper. Use the 3296W for a setpoint you dial in finely and leave. The
+PTV09's two mounting lugs go in the large holes; solder them for strength.
+The silkscreen circle marks the PTV09's shaft. Neither series is fitted by
+JLCPCB.
 
 ### GPIO LEDs
 
