@@ -17,7 +17,7 @@ FP = dict(
     R0603='Resistor_SMD:R_0603_1608Metric', R0805='Resistor_SMD:R_0805_2012Metric',
     C0603='Capacitor_SMD:C_0603_1608Metric', C0805='Capacitor_SMD:C_0805_2012Metric',
     C1206='Capacitor_SMD:C_1206_3216Metric', LED='LED_SMD:LED_0603_1608Metric',
-    RPACK='Resistor_SMD:R_Array_Convex_4x0402', TSOT6='Package_TO_SOT_SMD:TSOT-23-6',
+    RPACK='Resistor_SMD:R_Array_Convex_4x0603', TSOT6='Package_TO_SOT_SMD:TSOT-23-6',
     TSSOP20='Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm',
     USBC='Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12',
     PTC='Fuse:Fuse_1812_4532Metric', SMB='Diode_SMD:D_SMB',

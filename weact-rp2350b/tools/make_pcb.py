@@ -88,7 +88,7 @@ def refs_where(pred):
     return [c[0] for c in comps if pred(c)]
 
 # ------------------------------------------------------------------ outline
-W = H = 100.0
+W = H = 200.0
 def edge(x1, y1, x2, y2):
     s = pcbnew.PCB_SHAPE(board); s.SetShape(pcbnew.SHAPE_T_SEGMENT)
     s.SetStart(pcbnew.VECTOR2I(MM(x1), MM(y1))); s.SetEnd(pcbnew.VECTOR2I(MM(x2), MM(y2)))
@@ -102,23 +102,25 @@ R = 2.0
 edge(R, 0, W - R, 0); edge(W, R, W, H - R); edge(W - R, H, R, H); edge(0, H - R, 0, R)
 arc(W - R, R, W - R, 0, 90); arc(W - R, H - R, W, H - R, 90); arc(R, H - R, R, H, 90); arc(R, R, 0, R, 90)
 
-for ref, (x, y) in zip(['H1', 'H2', 'H3', 'H4'], [(3.5, 3.5), (96.5, 3.5), (3.5, 96.5), (96.5, 96.5)]):
+for ref, (x, y) in zip(['H1', 'H2', 'H3', 'H4'], [(4, 4), (W - 4, 4), (4, H - 4), (W - 4, H - 4)]):
     place(ref, x, y)
 
 # ------------------------------------------------------------------ WeAct sockets
-MX, MY = 1.0, 29.5          # top-left corner of the WeAct board on this board
+MX, MY = 1.0, 56.4          # top-left corner of the WeAct board on this board
 cx = lambda k: MX + 1.778 + 2.54 * k
 place_by_pads('J3', {'1': (cx(0), MY + 37.084), '2': (cx(0), MY + 39.624), '3': (cx(1), MY + 37.084)})
 place_by_pads('J4', {'1': (cx(0), MY + 1.524), '2': (cx(0), MY + 4.064), '3': (cx(1), MY + 1.524)})
 place_by_pads('J5', {'1': (MX + 31.09, MY + 32.465), '4': (MX + 31.09, MY + 24.845)})
 
 # ------------------------------------------------------------------ GPIO blocks
-X0, P = 6.5, 2.54
+X0, P = 8.5, 2.54
 col_x = lambda c: X0 + P * c
 def gp_col(n):          # GP0-23 bottom block ascending; GP24-47 top block descending
     return n if n < 24 else 47 - n
-ROWS = {'bot': dict(S=86.92, V=89.46, G=92.0, LED=82.4, RN=79.6, U=75.0),
-        'top': dict(S=13.08, V=10.54, G=8.0, LED=17.6, RN=20.4, U=25.0)}
+# rows (y, mm). Each stack, socket outward: fan-in, buffer, fan-out, resistor
+# packs, fan-out, LEDs, numbers, S / V / G header rows.
+ROWS = {'top': dict(G=8.0, V=10.54, S=13.08, LED=18.28, RN=24.78, U=34.8),
+        'bot': dict(S=141.2, V=143.74, G=146.28, LED=136.0, RN=129.5, U=119.2)}
 banks = [(b, 'bot' if b < 3 else 'top') for b in range(6)]
 s_refs = refs_where(lambda c: c[2].startswith('S GP'))
 for (b, side), sref in zip(banks, s_refs):
@@ -156,48 +158,29 @@ for cap, u in zip(ucaps, ubufs):
     place(cap[0], ux + 5.6, uy, 90)
 
 # ------------------------------------------------------------------ power corner (top right)
-def ref_val(prefix, value, nth=0):
-    r = [c[0] for c in comps if c[0].startswith(prefix) and c[2] == value]
-    return r[nth]
-place('J1', 96.0, 16.0, 90)                     # USB-C PD, opening at the right edge
-place('F1', 89.0, 12.0, 90)
-place('D1', 89.0, 20.5, 90)
-place(ref_val('C', '10uF 50V', 0), 85.0, 12.0, 90)
-place('U1', 80.0, 14.0, 0)
-place(ref_val('C', '1uF 50V'), 80.0, 9.0, 0)
-place('JP1', 71.5, 8.0, 0)
-for i, v in enumerate(['120k 1%', '7.15k 1%', '30k 1%', '105k 1%']):
-    place(ref_val('R', v), 76.5, 3.0 + 1.6 * i, 0)
-place(ref_val('R', '1k', 0), 86.0, 3.5, 0)
-place([c[0] for c in comps if c[2] == 'PD OK (green)'][0], 89.5, 3.5, 0)
-# bucks
-for name, x0, y0 in (('5V', 70.0, 31.0), ('3V3', 84.0, 31.0)):
-    u = 'U2' if name == '5V' else 'U3'
-    L = 'L1' if name == '5V' else 'L2'
-    place(u, x0 + 3.0, y0, 0)
-    place(L, x0 + 9.0, y0, 0)
-    out = '+5V' if name == '5V' else '+3V3'
-    cin = [c[0] for c in comps if c[2] == '10uF 50V'][1 if name == '5V' else 2]
-    place(cin, x0 - 0.5, y0, 90)
-    boot = [c[0] for c in comps if c[2] == '100nF' and c[3].get('1') == f'BST_{name}'][0]
-    place(boot, x0 + 3.0, y0 - 3.0, 0)
-    couts = [c[0] for c in comps if c[2] == '22uF 25V' and c[3].get('1') == out]
-    place(couts[0], x0 + 9.0, y0 + 4.6, 0)
-    place(couts[1], x0 + 9.0, y0 + 7.0, 0)
-    rs = [c[0] for c in comps if c[0].startswith('R') and f'EN_{name}' in c[3].values()]
-    place(rs[0], x0 + 2.0, y0 + 4.0, 0)
-    place(rs[1], x0 + 2.0, y0 + 6.0, 0)
-place('J2', 94.5, 44.0, 270)                     # VIN out
-# switches and small headers (right side, middle)
-place('SW1', 78.0, 47.0, 0)
-place('SW2', 78.0, 54.5, 0)
-place('SW3', 78.0, 61.0, 0)
-place('J6', 50.0, 52.0, 0)                       # debug, beside the module
-place('J7', 56.0, 50.0, 0)                       # RUN / VREF
-# bus strips (vertical, right side lower)
-bus = [c[0] for c in comps if c[2].endswith(' bus')]
-for i, r in enumerate(bus):
-    place_by_pads(r, {'1': (70.0 + 2.54 * i * 2, 68.0), '2': (70.0 + 2.54 * i * 2, 70.54)})
+# Bob's hand arrangement from the 100 x 100 board (with the regulator clusters
+# tightened), moved 100 mm right into the top-right corner.
+POWER_PLACE = {'J1': (96.0, 16.0, 90.0), 'F1': (86.36, 18.183, 90.0), 'D1': (81.28, 20.71, 90.0),
+    'C1': (86.36, 12.0, 90.0), 'C2': (82.87, 11.75, 90.0), 'U1': (73.5, 20.86, 0.0), 'JP1': (71.12, 8.0, 0.0),
+    'R1': (78.74, 8.56, 0.0), 'R2': (78.74, 10.16, 0.0), 'R3': (78.74, 11.76, 0.0), 'R4': (78.74, 13.36, 0.0),
+    'R5': (87.185, 7.62, 0.0), 'D2': (89.5, 3.5, 0.0), 'U2': (62.0, 30.5, 0.0), 'U3': (82.5, 30.5, 0.0),
+    'L1': (67.36, 30.48, 0.0), 'L2': (87.86, 30.48, 0.0), 'C3': (62.0, 33.9, 0.0), 'C4': (63.0, 27.3, 0.0),
+    'C5': (69.0, 34.2, 0.0), 'C6': (69.0, 36.8, 0.0), 'C7': (82.5, 33.9, 0.0), 'C8': (83.5, 27.3, 0.0),
+    'C9': (90.5, 34.2, 0.0), 'C10': (90.5, 36.8, 0.0), 'R6': (58.0, 30.4, 0.0), 'R7': (58.0, 32.0, 0.0),
+    'R8': (78.5, 30.4, 0.0), 'R9': (78.5, 32.0, 0.0), 'J2': (94.5, 44.0, -90.0), 'SW1': (91.44, 86.36, 90.0),
+    'SW2': (93.98, 60.42, 90.0), 'SW3': (93.98, 73.12, 90.0), 'J26': (69.79, 49.59, 0.0),
+    'J27': (74.87, 49.59, 0.0), 'J28': (79.95, 49.59, 0.0), 'J29': (85.03, 49.59, 0.0)}
+# On the 200 mm board the regulator clusters, VIN out, bus strips and
+# switches get more room (moved down); the PD input corner stays as Bob had it.
+MOVED_DOWN = {'U2', 'U3', 'L1', 'L2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9', 'C10', 'R6', 'R7', 'R8', 'R9'}
+EXTRA = {'J2': (194.5, 64.0, -90.0), 'J26': (166.0, 74.0, 0.0), 'J27': (171.08, 74.0, 0.0),
+         'J28': (176.16, 74.0, 0.0), 'J29': (181.24, 74.0, 0.0), 'SW2': (193.98, 80.0, 90.0),
+         'SW3': (193.98, 93.0, 90.0), 'SW1': (191.44, 106.0, 90.0)}
+for r, (x, y, rot) in POWER_PLACE.items():
+    if r in EXTRA: place(r, *EXTRA[r])
+    else: place(r, x + 100.0, y + (16.0 if r in MOVED_DOWN else 0.0), rot)
+place('J6', 50.0, 77.0, 0)                       # debug, beside the WeAct board
+place('J7', 55.0, 75.0, 0)                       # RUN / VREF
 
 # reference text off where parts are packed at 2.54 mm pitch (still on F.Fab)
 for c in comps:
@@ -218,7 +201,7 @@ for side in ('bot', 'top'):
     for k in ('S', 'V', 'G'):
         silk(k, X0 - 2.6, ROWS[side][k], 0, 1.0)
 for i, lab in enumerate(['5V', '3V3', 'GND', 'GND']):
-    silk(lab, 70.0 + 2.54 * i * 2, 66.0, 0, 0.9)
+    silk(lab, 166.0 + 5.08 * i, 72.0, 0, 0.9)
 def sline(x1, y1, x2, y2, w=0.15):
     l = pcbnew.PCB_SHAPE(board); l.SetShape(pcbnew.SHAPE_T_SEGMENT)
     l.SetStart(pcbnew.VECTOR2I(MM(x1), MM(y1))); l.SetEnd(pcbnew.VECTOR2I(MM(x2), MM(y2)))
@@ -229,8 +212,42 @@ for a, b2 in (((MX, MY), (mx2, MY)), ((mx2, MY), (mx2, my2)), ((mx2, my2), (MX, 
     sline(a[0], a[1], b2[0], b2[1])
 silk('WeAct RP2350B', MX + 18, MY + 18, 0, 1.2)
 silk('USB-C this side', MX + 6.5, MY + 13, 90, 0.9)
-silk('WeAct RP2350B breakout', 54.0, 44.0, 0, 1.2)
-silk('Claude, for B. Drzyzgula  MIT', 54.0, 46.5, 0, 0.8)
+silk('WeAct RP2350B breakout', 60.0, 88.0, 0, 1.5)
+silk('Claude, for B. Drzyzgula  MIT', 60.0, 91.0, 0, 0.9)
+
+# ------------------------------------------------------------------ prototyping area
+# Board-only footprints (not in the schematic): plated 0.1" grids of isolated
+# pads, each with rails: +3V3 and GND along the top, GND and +5V along the
+# bottom. GND and +3V3 rail pads join the inner planes; +5V rail pads are
+# chained with a B.Cu track and fed from the 5 V bus.
+def proto(name, x0, y0, cols, rows):
+    fp = pcbnew.FOOTPRINT(board); fp.SetReference(name); fp.SetValue('proto grid')
+    fp.SetAttributes(pcbnew.FP_THROUGH_HOLE | pcbnew.FP_BOARD_ONLY | pcbnew.FP_EXCLUDE_FROM_BOM | pcbnew.FP_EXCLUDE_FROM_POS_FILES)
+    fp.SetPosition(pcbnew.VECTOR2I(MM(x0), MM(y0))); board.Add(fp)
+    fp.Reference().SetVisible(False); fp.Value().SetVisible(False)
+    rail = {0: '+3V3', 1: 'GND', rows - 2: 'GND', rows - 1: '+5V'}
+    for r in range(rows):
+        for c in range(cols):
+            pd = pcbnew.PAD(fp); pd.SetShape(pcbnew.PAD_SHAPE_CIRCLE)
+            pd.SetAttribute(pcbnew.PAD_ATTRIB_PTH); pd.SetLayerSet(pd.PTHMask())
+            pd.SetSize(pcbnew.VECTOR2I(MM(1.7), MM(1.7))); pd.SetDrillSize(pcbnew.VECTOR2I(MM(1.0), MM(1.0)))
+            pd.SetNumber(f'{r + 1}.{c + 1}')
+            fp.Add(pd)
+            pd.SetPos0(pcbnew.VECTOR2I(MM(2.54 * c), MM(2.54 * r)))
+            pd.SetPosition(pcbnew.VECTOR2I(MM(x0 + 2.54 * c), MM(y0 + 2.54 * r)))
+            if r in rail: pd.SetNet(net(rail[r]))
+    ys = y0 + 2.54 * (rows - 1)
+    t = pcbnew.PCB_TRACK(board); t.SetStart(pcbnew.VECTOR2I(MM(x0), MM(ys)))
+    t.SetEnd(pcbnew.VECTOR2I(MM(x0 + 2.54 * (cols - 1)), MM(ys))); t.SetWidth(MM(0.6))
+    t.SetLayer(pcbnew.B_Cu); t.SetNet(net('+5V')); t.SetLocked(True); board.Add(t)
+    for c in range(0, cols, 5):
+        silk(str(c + 1), x0 + 2.54 * c, y0 - 2.2, 0, 0.9)
+    for r in range(2, rows - 2, 5):
+        silk(str(r - 1), x0 - 2.4, y0 + 2.54 * r, 0, 0.9)
+    silk('3V3', x0 + 2.54 * cols + 0.6, y0, 0, 0.8); silk('GND', x0 + 2.54 * cols + 0.8, y0 + 2.54, 0, 0.8)
+    silk('GND', x0 + 2.54 * cols + 0.8, ys - 2.54, 0, 0.8); silk('5V', x0 + 2.54 * cols + 0.4, ys, 0, 0.8)
+proto('PROTO1', 80.01, 10.16, 28, 54)
+proto('PROTO2', 10.16, 152.40, 71, 14)
 
 pcbnew.SaveBoard(OUT, board)
 print('wrote', OUT, len(fps), 'footprints,', len(nets), 'nets')
