@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+# JLCPCB assembly BOM (Comment, Designator, Footprint, JLCPCB Part #) from the
+# schematic netlist. SMD parts come first, then the through-hole parts, which
+# can be hand-soldered instead (delete their rows to leave them off the order).
+# Parts with no LCSC field in the schematic get a blank part number.
+# Written by Claude at Bob Drzyzgula's direction. MIT license.
+#
+#   kicad-cli sch export netlist --format kicadxml -o /tmp/net.xml weact_rp2350b_breakout.kicad_sch
+#   python3 tools/make_bom.py /tmp/net.xml bom_jlcpcb.csv
+#
+# Written as UTF-8 with a byte-order mark so Excel shows the header's
+# full-width parentheses (copied from JLCPCB's sample) correctly.
+import sys, re, csv, collections
+import xml.etree.ElementTree as ET
+
+root = ET.parse(sys.argv[1]).getroot()
+
+def nat(r):
+    m = re.match(r'([A-Z]+)(\d+)', r)
+    return m.group(1), int(m.group(2))
+
+# Rows whose per-part values are only labels (GPIO LEDs, button numbers,
+# S/V/G headers, pot headers) are merged under one comment.
+MERGE = [
+    (lambda ref, val, fp: ref.startswith('D') and val.startswith('GP'), 'LED 0603 (GPIO indicators)'),
+    (lambda ref, val, fp: ref.startswith('SW') and val.startswith('BTN'), 'Tact switch 5.1x5.1 SMD (XKB TS-1187A)'),
+    (lambda ref, val, fp: 'PinHeader_1x08' in fp, 'Pin header 1x08 2.54 mm male'),
+    (lambda ref, val, fp: 'PinHeader_1x03' in fp, 'Pin header 1x03 2.54 mm male'),
+    (lambda ref, val, fp: 'PinHeader_1x10' in fp, 'Pin header 1x10 2.54 mm male'),
+    (lambda ref, val, fp: 'PinSocket_1x04' in fp, 'Pin socket 1x04 2.54 mm female'),
+    (lambda ref, val, fp: 'PinSocket_2x15' in fp, 'Pin socket 2x15 2.54 mm female'),
+    (lambda ref, val, fp: 'SW_Slide_SPDT' in fp, 'Slide switch SPDT (C&K OS102011MS2Q)'),
+]
+DESCR = {   # clearer comments for the remaining parts
+    'SW_CK_JS202011CQN': 'Slide switch DPDT (C&K JS202011CQN)',
+    'PinHeader_2x03': 'Pin header 2x03 2.54 mm male',
+    'PinHeader_1x04': 'Pin header 1x04 2.54 mm male',
+    'Fuse_1812': 'PTC resettable fuse 1812, 3A hold, rated 30V or more',
+    'D_SMB': 'TVS diode SMBJ22CA (bidirectional, 22V standoff)',
+    'JST_XH_B2B-XH-A': 'JST XH 2-pin vertical (B2B-XH-A)',
+    'Pot_Bourns_PTV09_3296W': 'Pot: Bourns PTV09A-1 or 3296W (choose value/taper)',
+    'R_Array_Convex_4x0603': '1k x4 resistor array 0603 convex',
+    'L_Changjiang_FNR4030S': '4.7uH 3A inductor 4x4 mm (FNR4030S)',
+}
+THT = ('PinHeader', 'PinSocket', 'SW_Slide', 'SW_CK_JS', 'JST_XH', 'Pot_Bourns')
+
+rows = collections.OrderedDict()
+for c in root.find('components'):
+    ref, val = c.get('ref'), c.findtext('value') or ''
+    fp = (c.findtext('footprint') or '').split(':')[-1]
+    if ref.startswith(('H', 'PROTO')):
+        continue                                    # mounting holes, proto grids: no parts
+    lcsc = {f.get('name'): f.text for f in c.iter('field')}.get('LCSC') or ''
+    comment = val
+    for test, name in MERGE:
+        if test(ref, val, fp):
+            comment = name; break
+    else:
+        for k, d in DESCR.items():
+            if k in fp: comment = d
+    if ref == 'D2': comment = 'LED 0603 green (PD OK)'
+    key = (comment, fp, lcsc)
+    rows.setdefault(key, []).append(ref)
+
+out = []
+for (comment, fp, lcsc), refs in rows.items():
+    refs.sort(key=nat)
+    out.append((any(t in fp for t in THT), nat(refs[0]), comment, ','.join(refs), fp, lcsc))
+out.sort()
+f = open(sys.argv[2], 'w', encoding='utf-8-sig', newline='')
+w = csv.writer(f, lineterminator='\r\n')
+w.writerow(['Comment', 'Designator', 'Footprint', 'JLCPCB Part #（optional）'])
+for tht, _, comment, refs, fp, lcsc in out:
+    w.writerow([comment, refs, fp, lcsc])
+f.close()
+print(f'{len(out)} rows written to {sys.argv[2]}')

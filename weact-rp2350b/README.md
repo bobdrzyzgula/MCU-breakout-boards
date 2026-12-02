@@ -26,6 +26,7 @@ The schematic is in [weact_rp2350b_breakout.pdf](weact_rp2350b_breakout.pdf).
 | `tools/route.py` | Old 2-layer Freerouting attempt (superseded) |
 | `tools/silk_labels.py` | Function labels: PD voltage jumper, slide switches, VIN OUT, PD OK, and the SWD (J6) and RUN / VREF (J7) headers |
 | `tools/silk_tidy.py` | Silkscreen clean-up: hides references the board's labels already cover, one outline per S/V/G bank, moves colliding references |
+| `tools/make_bom.py` | JLCPCB assembly BOM (`bom_jlcpcb.csv`) from the schematic netlist |
 | `tools/check_board.py` | Checks every pad on the board against the schematic netlist |
 
 The board is rebuilt from scratch in this order:
