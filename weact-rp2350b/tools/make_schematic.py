@@ -20,7 +20,7 @@ FP = dict(
     RPACK='Resistor_SMD:R_Array_Convex_4x0603', TSOT6='Package_TO_SOT_SMD:TSOT-23-6',
     TSSOP20='Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm',
     USBC='Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12',
-    PTC='Fuse:Fuse_1812_4532Metric', SMB='Diode_SMD:D_SMB',
+    PTC='MCU_breakout:Fuse_3425_8.6x6.4mm', SMB='Diode_SMD:D_SMB',
     IND='Inductor_SMD:L_Changjiang_FNR4030S',
     SOCK2x15='Connector_PinSocket_2.54mm:PinSocket_2x15_P2.54mm_Vertical',
     SOCK1x04='Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Vertical',
@@ -79,7 +79,7 @@ c.put('J', 'Connector:USB_C_Receptacle_USB2.0_16P', 'USB-C PD in',
        'A5': 'PD_CC1', 'B5': 'PD_CC2', 'A6': None, 'A7': None, 'B6': None, 'B7': None,
        'A8': None, 'B8': None}, FP['USBC'], LCSC('C165948'))
 c = Col(100, 40)
-c.put('F', 'Device:Polyfuse', '3A hold', {'1': 'VBUS_PD', '2': 'VIN_PD'}, FP['PTC'])
+c.put('F', 'Device:Polyfuse', '3A hold 36V (3425L300/36)', {'1': 'VBUS_PD', '2': 'VIN_PD'}, FP['PTC'], LCSC('C20349218'))
 c.put('D', 'Device:D_TVS', 'SMBJ22CA', {'1': 'GND', '2': 'VIN_PD'}, FP['SMB'])
 C(c, '10uF 50V', 'VIN_PD', fp=FP['C1206'])
 FLAG(c, 'VBUS_PD'); FLAG(c, 'VIN_PD'); FLAG(c, 'GND')

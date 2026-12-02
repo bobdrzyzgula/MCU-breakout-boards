@@ -22,7 +22,7 @@ def nat(r):
 # Rows whose per-part values are only labels (GPIO LEDs, button numbers,
 # S/V/G headers, pot headers) are merged under one comment.
 MERGE = [
-    (lambda ref, val, fp: ref.startswith('D') and val.startswith('GP'), 'LED 0603 (GPIO indicators)'),
+    (lambda ref, val, fp: ref.startswith('D') and val.startswith('GP'), 'LED 0603 red (GPIO indicators)'),
     (lambda ref, val, fp: ref.startswith('SW') and val.startswith('BTN'), 'Tact switch 5.1x5.1 SMD (XKB TS-1187A)'),
     (lambda ref, val, fp: 'PinHeader_1x08' in fp, 'Pin header 1x08 2.54 mm male'),
     (lambda ref, val, fp: 'PinHeader_1x03' in fp, 'Pin header 1x03 2.54 mm male'),
@@ -43,6 +43,11 @@ DESCR = {   # clearer comments for the remaining parts
     'L_Changjiang_FNR4030S': '4.7uH 3A inductor 4x4 mm (FNR4030S)',
 }
 THT = ('PinHeader', 'PinSocket', 'SW_Slide', 'SW_CK_JS', 'JST_XH', 'Pot_Bourns')
+
+# LCSC numbers chosen on JLCPCB's site (Bob, Dec 2026), keyed by the row's first
+# designator; they fill in rows the schematic has no LCSC field for. Many are
+# JLCPCB's own matches from the BOM upload.
+CHOSEN = {'F1': 'C20349218', 'J1': 'C165948', 'RN1': 'C20197', 'SW4': 'C318884', 'U1': 'C42459160', 'U2': 'C2071056', 'U3': 'C780769', 'J2': 'C158012', 'J3': 'C25503127', 'J5': 'C41431927', 'J6': 'C49257', 'J8': 'C706880', 'J26': 'C54950809', 'SW1': 'C221663', 'SW2': 'C221829', 'C5': 'C12891', 'C1': 'C13585', 'C4': 'C14663', 'C2': 'C28323', 'R5': 'C21190', 'R6': 'C25803', 'R11': 'C25804', 'R30': 'C23162', 'R7': 'C31850', 'R1': 'C2906987', 'R4': 'C2933128', 'R2': 'C2933254', 'D1': 'C3019969', 'D3': 'C125099', 'D2': 'C125093', 'U4': 'C53552927'}
 
 rows = collections.OrderedDict()
 for c in root.find('components'):
@@ -65,6 +70,7 @@ for c in root.find('components'):
 out = []
 for (comment, fp, lcsc), refs in rows.items():
     refs.sort(key=nat)
+    lcsc = lcsc or CHOSEN.get(refs[0], '')
     out.append((any(t in fp for t in THT), nat(refs[0]), comment, ','.join(refs), fp, lcsc))
 out.sort()
 f = open(sys.argv[2], 'w', encoding='utf-8-sig', newline='')

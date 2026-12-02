@@ -17,7 +17,7 @@ The schematic is in [weact_rp2350b_breakout.pdf](weact_rp2350b_breakout.pdf).
 | `tools/make_schematic.py` | Generates the schematic. The netlist is defined there. |
 | `tools/check_netlist.py` | Checks KiCad's exported netlist against what the generator intended |
 | `weact_rp2350b_breakout.kicad_pcb` | The routed board |
-| `MCU_breakout.pretty/` | Project footprint library (CH224A ESSOP-10; PTV09/3296W combination pot) |
+| `MCU_breakout.pretty/` | Project footprint library (CH224A ESSOP-10; 3425 polyfuse; PTV09/3296W combination pot) |
 | `tools/make_pcb.py` | Generates the placement and the proto grids from the netlist |
 | `tools/relayout_leds.py` | Nets and orients the 74LVC541 buffers and resistor packs |
 | `tools/route4.py` | `prep`: 4 layers, inner GND and 3.3 V planes, fanout vias, fixed B.Cu GPIO lanes. `pour`: GND pours on both outer layers |
@@ -117,7 +117,8 @@ sockets, switches and JST connector are hand-soldered).
   can't be reached at all; 28 V would also need an eMarker resistor and a Type-C
   plug, which this board doesn't have. The setting is read when the adapter is
   plugged in.
-- **Protection:** a 3 A resettable fuse and an SMBJ22CA TVS diode right after the connector.
+- **Protection:** a 3 A resettable fuse (Littelfuse 3425L300/36, rated 36 V: the
+  common 1812 size tops out well below 20 V at 3 A) and an SMBJ22CA TVS diode right after the connector.
 - **Regulators:** an AP63205 (5 V, 2 A) and an AP63203 (3.3 V, 2 A), both running
   from the PD voltage. Divider resistors on their EN pins keep them off below
   about 6.5 V, so **a 5 V-only adapter won't run the board.** Use a USB-C PD adapter.
