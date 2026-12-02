@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # JLCPCB assembly BOM (Comment, Designator, Footprint, JLCPCB Part #) from the
-# schematic netlist. SMD parts come first, then the through-hole parts, which
-# can be hand-soldered instead (delete their rows to leave them off the order).
+# schematic netlist: SMD parts only. The through-hole parts are listed in
+# bom_jlcpcb_hand_solder.csv, in the same format, for ordering elsewhere.
 # Parts with no LCSC field in the schematic get a blank part number.
 # Written by Claude at Bob Drzyzgula's direction. MIT license.
 #
@@ -73,10 +73,14 @@ for (comment, fp, lcsc), refs in rows.items():
     lcsc = lcsc or CHOSEN.get(refs[0], '')
     out.append((any(t in fp for t in THT), nat(refs[0]), comment, ','.join(refs), fp, lcsc))
 out.sort()
-f = open(sys.argv[2], 'w', encoding='utf-8-sig', newline='')
-w = csv.writer(f, lineterminator='\r\n')
-w.writerow(['Comment', 'Designator', 'Footprint', 'JLCPCB Part #（optional）'])
-for tht, _, comment, refs, fp, lcsc in out:
-    w.writerow([comment, refs, fp, lcsc])
-f.close()
-print(f'{len(out)} rows written to {sys.argv[2]}')
+# Through-hole parts are hand-soldered (all extended parts at JLCPCB, and
+# priced per joint), so they go to a separate list, not the assembly BOM.
+def write(path, rows_):
+    with open(path, 'w', encoding='utf-8-sig', newline='') as f:
+        w = csv.writer(f, lineterminator='\r\n')
+        w.writerow(['Comment', 'Designator', 'Footprint', 'JLCPCB Part #（optional）'])
+        for tht, _, comment, refs, fp, lcsc in rows_:
+            w.writerow([comment, refs, fp, lcsc])
+    print(f'{len(rows_)} rows written to {path}')
+write(sys.argv[2], [r for r in out if not r[0]])
+write(sys.argv[2].replace('.csv', '_hand_solder.csv'), [r for r in out if r[0]])
