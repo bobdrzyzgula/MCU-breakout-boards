@@ -16,7 +16,7 @@ sch = Schematic('WeAct RP2350B development breakout', 'weact_rp2350b_breakout', 
 FP = dict(
     R0603='Resistor_SMD:R_0603_1608Metric', R0805='Resistor_SMD:R_0805_2012Metric',
     C0603='Capacitor_SMD:C_0603_1608Metric', C0805='Capacitor_SMD:C_0805_2012Metric',
-    C1206='Capacitor_SMD:C_1206_3216Metric', LED='LED_SMD:LED_0603_1608Metric',
+    C1206='Capacitor_SMD:C_1206_3216Metric', LED='LED_SMD:LED_0603_1608Metric', LED0805='LED_SMD:LED_0805_2012Metric',
     RPACK='Resistor_SMD:R_Array_Convex_4x0603', TSOT6='Package_TO_SOT_SMD:TSOT-23-6',
     TSSOP20='Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm',
     USBC='Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12',
@@ -95,12 +95,12 @@ c.put('JP', 'Connector_Generic:Conn_02x03_Odd_Even', 'PD voltage 9/12/15',
       {'1': 'PD_CFG1', '3': 'PD_CFG1', '5': 'PD_CFG1', '2': 'PD_R9', '4': 'PD_R12', '6': 'PD_R15'},
       FP['HDR2x03'])
 c = Col(250, 40)
-R(c, '120k 1%', 'PD_CFG1', 'GND')
+R(c, '120k 1% (0603WAF1203T5E)', 'PD_CFG1', 'GND')
 R(c, '7.15k 1%', 'PD_R9', 'GND')
 R(c, '30k 1%', 'PD_R12', 'GND')
 R(c, '105k 1%', 'PD_R15', 'GND')
 R(c, '1k', '+5V', 'PD_LED_A')
-c.put('D', 'Device:LED', 'PD OK (green)', {'2': 'PD_LED_A', '1': 'PD_PG'}, FP['LED'])
+c.put('D', 'Device:LED', 'PD OK (green)', {'2': 'PD_LED_A', '1': 'PD_PG'}, FP['LED0805'], LCSC('C2297'))
 c.put('J', 'Connector_Generic:Conn_01x02', 'VIN out (PD voltage)', {'1': 'VIN_PD', '2': 'GND'}, FP['XH2'])
 
 # ================================================================ BUCKS
