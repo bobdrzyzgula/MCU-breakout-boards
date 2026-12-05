@@ -106,26 +106,30 @@ c.put('J', 'Connector_Generic:Conn_01x02', 'VIN out (PD voltage)', {'1': 'VIN_PD
 # ================================================================ BUCKS
 sch.text('REGULATORS: both run from VIN_PD.  EN dividers keep them off below ~6.5 V,\n'
          'so a 5 V-only adapter leaves the rails off.', (20, 150))
+# 3.3 V: the adjustable AP63201 (same family, but 500 kHz, forced PWM) with a
+# feedback divider and a 6.8 uH inductor, as Diodes recommends for 3.3 V at
+# 500 kHz, because the fixed AP63203 was out of stock everywhere (Dec 2026).
 for name, part, out, lc, colx in (('5V', 'AP63205WU', '+5V', 'C2071056', 40),
-                                  ('3V3', 'AP63203WU', '+3V3', 'C780769', 150)):
+                                  ('3V3', 'AP63201WU', '+3V3', 'C2071044', 150)):
     c = Col(colx, 165)
     C(c, '10uF 50V', 'VIN_PD', fp=FP['C1206'])
     R(c, '100k', 'VIN_PD', f'EN_{name}')
     R(c, '22k', f'EN_{name}', 'GND')
     c = Col(colx + 50, 165)
     c.put('U', f'Regulator_Switching:{part}', part,
-          {'3': 'VIN_PD', '2': f'EN_{name}', '4': 'GND', '5': f'SW_{name}', '6': f'BST_{name}', '1': out},
+          {'3': 'VIN_PD', '2': f'EN_{name}', '4': 'GND', '5': f'SW_{name}', '6': f'BST_{name}',
+           '1': 'FB_3V3' if name == '3V3' else out},
           FP['TSOT6'], LCSC(lc))
     C(c, '100nF', f'BST_{name}', f'SW_{name}')
-    c.put('L', 'Device:L', '4.7uH 3A', {'1': f'SW_{name}', '2': out}, FP['IND'])
+    c.put('L', 'Device:L', '4.7uH 3A' if name == '5V' else '6.8uH 2.5A', {'1': f'SW_{name}', '2': out}, FP['IND'])
     c = Col(colx + 90, 165)
     C(c, '22uF 25V', out, fp=FP['C1206'])
     C(c, '22uF 25V', out, fp=FP['C1206'])
     FLAG(c, out)
 
 # ================================================================ POWER MODE
-sch.text('POWER switch SW1.  BOARD: AP63203 on, WeAct LDO off (EN low).\n'
-         'WEACT USB: AP63203 off, WeAct LDO on, MCU + 3V3 rail run from the WeAct USB-C.\n'
+sch.text('POWER switch SW1.  BOARD: AP63201 on, WeAct LDO off (EN low).\n'
+         'WEACT USB: AP63201 off, WeAct LDO on, MCU + 3V3 rail run from the WeAct USB-C.\n'
          'The 5 V rail is fed by the WeAct USB through its reverse-blocking switch (U2 on the WeAct).', (20, 262))
 c = Col(60, 280)
 c.put('SW', 'Switch:SW_Slide_DPDT', 'POWER: BOARD / WEACT USB',
@@ -249,6 +253,14 @@ for i in range(6):
     n = i + 1
     c.put('RV', 'Device:R_Potentiometer', 'PTV09A-1 or 3296W', {'1': f'POT{n}_A', '2': f'POT{n}_W', '3': f'POT{n}_B'}, FP['POT'])
     c.put('J', 'Connector_Generic:Conn_01x03', f'POT{n}', {'1': f'POT{n}_A', '2': f'POT{n}_W', '3': f'POT{n}_B'}, FP['HDR1x03'])
+
+# ================================================================ 3.3 V FEEDBACK (AP63201)
+sch.text('AP63201 feedback: VOUT = 0.8 V x (1 + 47k/15k) = 3.31 V.\n'
+         'Feed-forward cap across the top resistor, scaled from Diodes\' 100 pF with 182k.', (200, 200))
+c = Col(205, 210)
+R(c, '47k', '+3V3', 'FB_3V3')
+R(c, '15k', 'FB_3V3', 'GND')
+C(c, '390pF', '+3V3', 'FB_3V3')
 
 sch.write(OUT)
 print('wrote', OUT, 'parts:', len(sch.comps))

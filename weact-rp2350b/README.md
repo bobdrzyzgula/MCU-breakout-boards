@@ -24,6 +24,7 @@ The schematic is in [weact_rp2350b_breakout.pdf](weact_rp2350b_breakout.pdf).
 | `tools/channels.py` | Routes the LED channels (lane → buffer → resistor pack → LED), buffer power vias, and the LED supply zones |
 | `tools/gridroute.py` | Grid (A*) router for everything still unconnected: power corner, switches, debug headers, bus strips |
 | `tools/route.py` | Old 2-layer Freerouting attempt (superseded) |
+| `tools/fix_vias.py` | Replaces any via the DRC reports as joined on one layer only with a short track |
 | `tools/silk_labels.py` | Function labels: PD voltage jumper, slide switches, VIN OUT, PD OK, and the SWD (J6) and RUN / VREF (J7) headers |
 | `tools/silk_tidy.py` | Silkscreen clean-up: hides references the board's labels already cover, one outline per S/V/G bank, moves colliding references |
 | `tools/make_bom.py` | JLCPCB assembly BOM (`bom_jlcpcb.csv`, SMD parts) and the hand-soldered through-hole list (`bom_jlcpcb_hand_solder.csv`) |
@@ -39,6 +40,7 @@ python3 tools/route4.py prep
 python3 tools/channels.py
 python3 tools/gridroute.py      # about 10 minutes
 python3 tools/route4.py pour
+python3 tools/fix_vias.py
 python3 tools/silk_labels.py
 python3 tools/silk_tidy.py
 ```
@@ -119,8 +121,11 @@ sockets, switches and JST connector are hand-soldered).
   plugged in.
 - **Protection:** a 3 A resettable fuse (Littelfuse 3425L300/36, rated 36 V: the
   common 1812 size tops out well below 20 V at 3 A) and an SMBJ22CA TVS diode right after the connector.
-- **Regulators:** an AP63205 (5 V, 2 A) and an AP63203 (3.3 V, 2 A), both running
-  from the PD voltage. Divider resistors on their EN pins keep them off below
+- **Regulators:** an AP63205 (5 V, 2 A) and an AP63201 (2 A) set to 3.3 V by a
+  47k/15k divider, both running from the PD voltage. The 3.3 V side was meant
+  to be the fixed AP63203, but that was out of stock everywhere in December
+  2026. The AP63201 is the adjustable member of the same family; it switches at
+  500 kHz instead of 1.1 MHz, so its inductor is 6.8 µH instead of 4.7 µH. Divider resistors on their EN pins keep them off below
   about 6.5 V, so **a 5 V-only adapter won't run the board.** Use a USB-C PD adapter.
 - **PD OK LED:** lights when the PD contract is made and the 5 V rail is up.
 - **VIN out (J2):** the raw PD voltage on a keyed JST-XH 2-pin connector in the
@@ -131,7 +136,7 @@ sockets, switches and JST connector are hand-soldered).
 
 | Position | 3.3 V comes from | The WeAct's own LDO |
 |---|---|---|
-| **BOARD** | the AP63203 on the breakout | off (EN held low) |
+| **BOARD** | the AP63201 on the breakout | off (EN held low) |
 | **WEACT USB** | the WeAct's LDO, powered from the WeAct's own USB-C | on |
 
 The silkscreen marks each slide switch's positions (BOARD / WEACT USB on SW1,

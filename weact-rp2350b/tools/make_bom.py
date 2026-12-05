@@ -40,7 +40,7 @@ DESCR = {   # clearer comments for the remaining parts
     'JST_XH_B2B-XH-A': 'JST XH 2-pin vertical (B2B-XH-A)',
     'Pot_Bourns_PTV09_3296W': 'Pot: Bourns PTV09A-1 or 3296W (choose value/taper)',
     'R_Array_Convex_4x0603': '1k x4 resistor array 0603 convex',
-    'L_Changjiang_FNR4030S': '4.7uH 3A inductor 4x4 mm (FNR4030S)',
+
 }
 THT = ('PinHeader', 'PinSocket', 'SW_Slide', 'SW_CK_JS', 'JST_XH', 'Pot_Bourns')
 
@@ -64,6 +64,8 @@ for c in root.find('components'):
         for k, d in DESCR.items():
             if k in fp: comment = d
     if ref == 'D2': comment = 'LED 0805 green (PD OK)'
+    if ref == 'L1': comment = '4.7uH 3A inductor 4x4 mm'
+    if ref == 'L2': comment = '6.8uH 2.5A+ inductor 4x4 mm'
     key = (comment, fp, lcsc)
     rows.setdefault(key, []).append(ref)
 
