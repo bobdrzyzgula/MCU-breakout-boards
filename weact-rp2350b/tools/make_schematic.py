@@ -95,7 +95,7 @@ c.put('JP', 'Connector_Generic:Conn_02x03_Odd_Even', 'PD voltage 9/12/15',
       {'1': 'PD_CFG1', '3': 'PD_CFG1', '5': 'PD_CFG1', '2': 'PD_R9', '4': 'PD_R12', '6': 'PD_R15'},
       FP['HDR2x03'])
 c = Col(250, 40)
-R(c, '120k 1% (0603WAF1203T5E)', 'PD_CFG1', 'GND')
+R(c, '120k 1%', 'PD_CFG1', 'GND')
 R(c, '7.15k 1%', 'PD_R9', 'GND')
 R(c, '30k 1%', 'PD_R12', 'GND')
 R(c, '105k 1%', 'PD_R15', 'GND')
