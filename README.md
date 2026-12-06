@@ -9,6 +9,6 @@ power supply. They're designed in KiCad, to be made and assembled by JLCPCB.
 
 | Board | Status |
 |---|---|
-| [WeAct RP2350B](weact-rp2350b/) | Schematic draft; no PCB layout yet |
+| [WeAct RP2350B](weact-rp2350b/) | 200 × 200 mm, 4 layers: fully routed and passes DRC; JLCPCB BOM drafted. Not yet built or tested; footprint checks against real parts still open (see its README) |
 
 Licensed under the MIT license (see `LICENSE`).
