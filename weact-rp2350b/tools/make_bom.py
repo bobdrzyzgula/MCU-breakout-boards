@@ -34,6 +34,8 @@ MERGE = [
 DESCR = {   # clearer comments for the remaining parts
     'SW_CK_JS202011CQN': 'Slide switch DPDT (C&K JS202011CQN)',
     'PinHeader_2x03': 'Pin header 2x03 2.54 mm male',
+    'IDC-Header_2x05': 'Shrouded box header 2x5 2.54 mm (IDC)',
+    'SOIC-8_3.9x4.9mm': 'P-MOSFET AO4407A (30 V, 20 V gate, SO-8)',
     'PinHeader_1x04': 'Pin header 1x04 2.54 mm male',
     'Fuse_1812': 'PTC resettable fuse 1812, 3A hold, rated 30V or more',
     'D_SMB': 'TVS diode SMBJ22CA (bidirectional, 22V standoff)',
@@ -42,7 +44,7 @@ DESCR = {   # clearer comments for the remaining parts
     'R_Array_Convex_4x0603': '1k x4 resistor array 0603 convex',
 
 }
-THT = ('PinHeader', 'PinSocket', 'SW_Slide', 'SW_CK_JS', 'JST_XH', 'Pot_Bourns')
+THT = ('IDC-Header', 'PinHeader', 'PinSocket', 'SW_Slide', 'SW_CK_JS', 'JST_XH', 'Pot_Bourns')
 
 # LCSC numbers chosen on JLCPCB's site (Bob, Dec 2026), keyed by the row's first
 # designator; they fill in rows the schematic has no LCSC field for. Many are

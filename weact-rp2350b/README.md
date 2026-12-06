@@ -87,6 +87,24 @@ sockets, switches and JST connector are hand-soldered).
   breadboard. Each bus starts at a pin of the bus header (J31) at the MCU end, so
   any GPIO's S pin can be jumpered onto any bus. B1 and B2 are also the I²C bus
   to the OLED docks: **B1 = SDA, B2 = SCL**, with 4.7 kΩ pull-ups to 3.3 V.
+- **SPI header:** buses B3–B6 are also an SPI bus, **B3 = SCK, B4 = MOSI (the
+  RP2350's TX), B5 = MISO (RX), B6 = CS**, brought with 3.3 V and GND to a
+  shrouded 2×5 box header (J40) on the bottom edge, for SPI displays and other
+  off-board devices. Three more of its pins, A1–A3, go only to a 3-pin header
+  (J41) beside it, for patching in extra chip selects, D/C, reset or whatever
+  the device needs. The box header's notch keys the cable; you'll make a cable
+  to suit each device.
+
+  | J40 pin | Signal | | J40 pin | Signal |
+  |---|---|---|---|---|
+  | 1 | 3.3 V | | 2 | GND |
+  | 3 | SCK (B3) | | 4 | A1 |
+  | 5 | MOSI (B4) | | 6 | A2 |
+  | 7 | MISO (B5) | | 8 | A3 |
+  | 9 | CS (B6) | | 10 | GND |
+
+  The supply pin is 3.3 V only; a device that needs 5 V can take it from the
+  bus strips through one of A1–A3.
 - **Pushbuttons:** ten, in a column between the GPIO blocks and the middle grid,
   with their header (J30, pins 1–10) below the debug headers.
 - **OLED docks:** bottom right, below the bus strips (see below).
@@ -121,6 +139,16 @@ sockets, switches and JST connector are hand-soldered).
   plugged in.
 - **Protection:** a 3 A resettable fuse (Littelfuse 3425L300/36, rated 36 V: the
   common 1812 size tops out well below 20 V at 3 A) and an SMBJ22CA TVS diode right after the connector.
+- **PD sink switch:** a P-channel MOSFET (Q1, AO4407A) connects the regulators,
+  their capacitors and VIN OUT only after the CH224A reports a PD contract (its
+  PG pin goes low). Before that, VBUS sees only the CH224A and 1 µF: USB-C
+  allows a sink at most 10 µF of capacitance at plug-in, 100 µF after a PD
+  contract, and the board has about 30 µF behind the switch. A 10 nF
+  gate-drain capacitor makes Q1 turn on over a couple of milliseconds, which
+  keeps the charging current well under 1 A. It also means VIN OUT never sees
+  anything until the contract is made. One consequence: if the adapter can't
+  supply the voltage JP1 asks for, the board stays off, so pick a voltage the
+  adapter offers. The PD OK LED tells you the contract was made.
 - **Regulators:** an AP63205 (5 V, 2 A) and an AP63201 (2 A) set to 3.3 V by a
   47k/15k divider, both running from the PD voltage. The 3.3 V side was meant
   to be the fixed AP63203, but that was out of stock everywhere in December

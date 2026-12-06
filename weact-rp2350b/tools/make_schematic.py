@@ -71,7 +71,9 @@ def LCSC(n): return {'LCSC': n}
 # ================================================================ POWER INPUT
 sch.text('POWER INPUT: USB-C PD trigger (CH224A, single-resistor mode).  120k on CFG1 requests 20 V;\n'
          'a JP1 jumper adds a resistor in parallel: 7.15k -> 6.8k = 9 V, 30k -> 24k = 12 V, 105k -> 56k = 15 V.\n'
-         'No jumper = 20 V.  28 V (210k) is deliberately impossible.  Read at plug-in.', (20, 22))
+         'No jumper = 20 V.  28 V (210k) is deliberately impossible.  Read at plug-in.\n'
+         'Before the PD contract only C2 (1 uF) is on VBUS (USB-C allows 10 uF): Q1 connects VIN_PD, with the\n'
+         'regulators, their capacitors and VIN OUT, only when the CH224A pulls PG low.', (20, 22))
 c = Col(40, 40)
 c.put('J', 'Connector:USB_C_Receptacle_USB2.0_16P', 'USB-C PD in',
       {'A4': 'VBUS_PD', 'A9': 'VBUS_PD', 'B4': 'VBUS_PD', 'B9': 'VBUS_PD',
@@ -79,16 +81,16 @@ c.put('J', 'Connector:USB_C_Receptacle_USB2.0_16P', 'USB-C PD in',
        'A5': 'PD_CC1', 'B5': 'PD_CC2', 'A6': None, 'A7': None, 'B6': None, 'B7': None,
        'A8': None, 'B8': None}, FP['USBC'], LCSC('C165948'))
 c = Col(100, 40)
-c.put('F', 'Device:Polyfuse', '3A hold 36V (3425L300/36)', {'1': 'VBUS_PD', '2': 'VIN_PD'}, FP['PTC'], LCSC('C20349218'))
-c.put('D', 'Device:D_TVS', 'SMBJ22CA', {'1': 'GND', '2': 'VIN_PD'}, FP['SMB'])
+c.put('F', 'Device:Polyfuse', '3A hold 36V (3425L300/36)', {'1': 'VBUS_PD', '2': 'VBUS_FUSED'}, FP['PTC'], LCSC('C20349218'))
+c.put('D', 'Device:D_TVS', 'SMBJ22CA', {'1': 'GND', '2': 'VBUS_FUSED'}, FP['SMB'])
 C(c, '10uF 50V', 'VIN_PD', fp=FP['C1206'])
-FLAG(c, 'VBUS_PD'); FLAG(c, 'VIN_PD'); FLAG(c, 'GND')
+FLAG(c, 'VBUS_PD'); FLAG(c, 'VBUS_FUSED'); FLAG(c, 'VIN_PD'); FLAG(c, 'GND')
 
 c = Col(150, 40)
-C(c, '1uF 50V', 'VIN_PD', fp=FP['C0805'])
+C(c, '1uF 50V', 'VBUS_FUSED', fp=FP['C0805'])
 c = Col(200, 40)
 c.put('U', 'MCU_breakout:CH224A', 'CH224A',
-      {'1': 'VIN_PD', '8': 'VIN_PD', '9': 'PD_CFG1', '2': None, '3': None,
+      {'1': 'VBUS_FUSED', '8': 'VBUS_FUSED', '9': 'PD_CFG1', '2': None, '3': None,
        '7': 'PD_CC1', '6': 'PD_CC2', '4': None, '5': None, '10': 'PD_PG', '0': 'GND'},
       'MCU_breakout:ESSOP-10_3.9x4.9mm_P1.0mm_EP', LCSC('C42459160'))
 c.put('JP', 'Connector_Generic:Conn_02x03_Odd_Even', 'PD voltage 9/12/15',
@@ -261,6 +263,29 @@ c = Col(205, 210)
 R(c, '47k', '+3V3', 'FB_3V3')
 R(c, '15k', 'FB_3V3', 'GND')
 C(c, '390pF', '+3V3', 'FB_3V3')
+
+# ================================================================ PD SINK SWITCH
+sch.text('PD sink switch: P-MOSFET Q1, on only after the PD contract (CH224A ~PG low; PG is 32 V-tolerant).\n'
+         'Gate at -VIN/2 (100k/100k): -4.5 V at 9 V, -10 V at 20 V.  C18 (gate-drain) slows turn-on to\n'
+         'about 10 V/ms, limiting the charging current into the ~45 uF behind it to well under 1 A.', (300, 200))
+c = Col(320, 215, gap=8)
+c.put('Q', 'MCU_breakout:PMOS_SO8', 'AO4407A',
+      {'1': 'VBUS_FUSED', '2': 'VBUS_FUSED', '3': 'VBUS_FUSED', '4': 'PD_GATE',
+       '5': 'VIN_PD', '6': 'VIN_PD', '7': 'VIN_PD', '8': 'VIN_PD'}, 'Package_SO:SOIC-8_3.9x4.9mm_P1.27mm')
+c = Col(350, 215)
+R(c, '100k', 'VBUS_FUSED', 'PD_GATE')
+R(c, '100k', 'PD_GATE', 'PD_PG')
+C(c, '10nF 50V', 'PD_GATE', 'VIN_PD')
+
+# ================================================================ SPI CONNECTOR
+sch.text('SPI: buses B3-B6 are SCK, MOSI (RP2350 TX), MISO (RX) and CS, brought with 3.3 V and GND to a\n'
+         'shrouded 2x5 box header at the bottom edge.  A1-A3 are free pins, each on its own header pin\n'
+         '(J41) beside it, for patching in extra chip selects, D/C, reset and the like.', (420, 200))
+c = Col(440, 215, gap=14)
+c.put('J', 'Connector_Generic:Conn_02x05_Odd_Even', 'SPI',
+      {'1': '+3V3', '2': 'GND', '3': 'BUS3', '4': 'SPI_A1', '5': 'BUS4', '6': 'SPI_A2',
+       '7': 'BUS5', '8': 'SPI_A3', '9': 'BUS6', '10': 'GND'}, 'Connector_IDC:IDC-Header_2x05_P2.54mm_Vertical')
+c.put('J', 'Connector_Generic:Conn_01x03', 'SPI A1-A3', {'1': 'SPI_A1', '2': 'SPI_A2', '3': 'SPI_A3'}, FP['HDR1x03'])
 
 sch.write(OUT)
 print('wrote', OUT, 'parts:', len(sch.comps))
