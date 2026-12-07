@@ -170,6 +170,11 @@ def rect_zone(net, x0, y0, x1, y1):
     ol = z.Outline(); ol.NewOutline()
     for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)): ol.Append(MM(x), MM(y))
     b.Add(z)
+# +5V into the bottom proto grid's +5V row, down the free column at its right
+# end. Left to the router, this link failed after the Q2/SPI-header rework.
+path([(148.59, 144.78), (149.6, 145.79), (149.6, 184.4), (148.58, 185.42), (147.32, 185.42)],
+     '+5V', layer=pcbnew.B_Cu, w=0.6)
+
 groups = {}
 for u in buffers:
     vnet = pads_of(u)['20'].GetNetname()

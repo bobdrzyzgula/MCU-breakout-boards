@@ -95,8 +95,9 @@ sockets, switches and JST connector are hand-soldered).
   box header (J40) on the bottom edge, for SPI displays and other off-board
   devices. The box header's notch keys the cable; you'll make a cable to suit
   each device. Its other four signals, **CS and A1–A3, are not bussed**: each
-  goes only to its own pin of a 4-pin header (J41, pins CS, A1, A2, A3) at the
-  left end of the bottom edge, close to the GPIO headers, so you jumper in the
+  goes only to its own pin of a 4-pin header (J41, pins CS, A1, A2, A3). J40
+  and J41 sit together at the left end of the bottom edge, close to the GPIO
+  headers and the bus jumper column, so you jumper in the
   chip select and whatever else the device needs (D/C, reset, an interrupt).
   B6 stays a plain bus. A second SPI device can pick SCK, MOSI and MISO off
   the bus rows and take its CS from another GPIO.
@@ -145,21 +146,36 @@ sockets, switches and JST connector are hand-soldered).
   plugged in.
 - **Protection:** a 3 A resettable fuse (Littelfuse 3425L300/36, rated 36 V: the
   common 1812 size tops out well below 20 V at 3 A) and an SMBJ22CA TVS diode right after the connector.
-- **PD sink switch:** a P-channel MOSFET (Q1, AO4407A) connects the regulators,
-  their capacitors and VIN OUT only after the CH224A reports a PD contract (its
-  PG pin goes low). Before that, VBUS sees only the CH224A and 1 µF: USB-C
-  allows a sink at most 10 µF of capacitance at plug-in, 100 µF after a PD
-  contract, and the board has about 30 µF behind the switch. A 10 nF
-  gate-drain capacitor makes Q1 turn on over a couple of milliseconds, which
-  keeps the charging current well under 1 A. It also means VIN OUT never sees
-  anything until the contract is made. One consequence: if the adapter can't
-  supply the voltage JP1 asks for, the board stays off, so pick a voltage the
-  adapter offers. The PD OK LED tells you the contract was made.
+- **PD sink switch:** two P-channel MOSFETs back to back (Q2 and Q1, both
+  AO4407A, sources joined) connect the regulators, their capacitors and VIN OUT
+  only after the CH224A reports a PD contract (its PG pin goes low). Before
+  that, VBUS sees only the CH224A and 1 µF: USB-C allows a sink at most 10 µF
+  of capacitance at plug-in, 100 µF after a PD contract, and the board has
+  about 30 µF behind the switch.
+  - **Soft start:** a 10 nF gate-drain capacitor (C18) makes the switch turn on
+    over a few milliseconds, so the capacitors charge at about 0.65 A at most
+    (at 20 V).
+  - **Staying off at plug-in:** a 220 nF gate-source capacitor (C19) keeps a
+    sudden VBUS step from coupling through C18 and turning the switch on
+    early. A 5 V plug-in step puts about 0.2 V on the gate, and the adapter's
+    later step up to the contract voltage about 0.7 V; the AO4407A needs at
+    least 1.7 V to start turning on.
+  - **Both directions blocked:** each MOSFET has a built-in diode, and back to
+    back they face opposite ways. The 5 V rail can be fed from the WeAct's USB
+    (see the POWER switch below), and without the second MOSFET that voltage
+    would leak back out to the USB-C connector, where a charger that checks
+    for 0 V before switching on might refuse to start.
+  - If the adapter can't supply the voltage JP1 asks for, the board stays off,
+    so pick a voltage the adapter offers. The PD OK LED tells you the contract
+    was made.
 - **Regulators:** an AP63205 (5 V, 2 A) and an AP63201 (2 A) set to 3.3 V by a
-  47k/15k divider, both running from the PD voltage. The 3.3 V side was meant
+  196k/62k divider with a 100 pF feed-forward capacitor (the datasheet's
+  values for 3.3 V), both running from the PD voltage. The 3.3 V side was meant
   to be the fixed AP63203, but that was out of stock everywhere in December
   2026. The AP63201 is the adjustable member of the same family; it switches at
-  500 kHz instead of 1.1 MHz, so its inductor is 6.8 µH instead of 4.7 µH. Divider resistors on their EN pins keep them off below
+  500 kHz instead of 1.1 MHz, so its inductor is 6.8 µH instead of 4.7 µH. Both inductors are 6 × 6 mm
+  parts rated above the regulators' 3.1 A maximum current limit (4.7 µH:
+  saturates at 4.97 A; 6.8 µH: 3.9 A), so a short circuit can't saturate them. Divider resistors on their EN pins keep them off below
   about 6.5 V, so **a 5 V-only adapter won't run the board.** Use a USB-C PD adapter.
 - **PD OK LED:** lights when the PD contract is made and the 5 V rail is up.
 - **VIN out (J2):** the raw PD voltage on a keyed JST-XH 2-pin connector in the
@@ -313,10 +329,12 @@ photos in this project show the board rotated 180°.
    is the real limit: from 5 V the LDO drops 1.7 V, and a SOT-23-5 runs very hot
    above about 0.35 W. Plan on about **200 mA** continuous from the 3.3 V rail
    in WEACT USB mode, counting the RP2350 itself.
-2. **Back-feed in WEACT USB mode.** With no PD adapter plugged in, the 5 V rail
-   (fed from the WeAct's USB) leaks back through the AP63205's internal high-side
-   diode, so VIN and the VIN-out connector sit at about 4.4 V. It's harmless, and
-   the EN divider keeps both regulators off.
+2. **Back-feed from the WeAct's USB.** Whenever the WeAct's USB is plugged in
+   and no PD adapter is, the 5 V rail (fed from the WeAct's USB) leaks back
+   through the AP63205's internal high-side diode, so VIN and the VIN-out
+   connector sit at about 4.4 V. It's harmless, and the EN dividers keep both
+   regulators off. The back-to-back sink switch stops it there, so it doesn't
+   reach the USB-C connector.
 3. **Parts.** LCSC numbers are filled in for the USB-C connector and the three
    ICs. The passives, LEDs, buffers, fuse, TVS and inductors will be picked from
    JLCPCB's basic-parts library at the BOM stage.
@@ -324,10 +342,14 @@ photos in this project show the board rotated 180°.
    `MCU_breakout:ESSOP-10_3.9x4.9mm_P1.0mm_EP` has its exposed pad at
    2.1 × 3.3 mm, checked against the LCSC/EasyEDA footprint for C42459160
    (WCH's own drawing doesn't dimension it).
-5. **Layout review.** The routing is machine-made. It passes DRC, but it
+5. **Inductor footprints.** L1 and L2 are SXN SMNR6045 parts (C135302,
+   C135303) on KiCad's Changjiang FNR6045S footprint, the same 6 × 6 mm
+   package. Check the pad size and spacing against the LCSC/EasyEDA footprint
+   before ordering.
+6. **Layout review.** The routing is machine-made. It passes DRC, but it
    hasn't had a human look yet. The S/V/G header courtyards overlap by design,
    since the rows sit 2.54 mm apart.
-6. **OLED dock dimensions.** The module outlines, hole spacing and header
+7. **OLED dock dimensions.** The module outlines, hole spacing and header
    position come from the sellers' drawings and photos: the 1.5" from a
    dimensioned drawing, the 1.3" from its stated 35.4 × 33.5 mm size and the
    usual 2.5 mm hole inset, with the header assumed centred, 1.6 mm from the top

@@ -21,7 +21,7 @@ FP = dict(
     TSSOP20='Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm',
     USBC='Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12',
     PTC='MCU_breakout:Fuse_3425_8.6x6.4mm', SMB='Diode_SMD:D_SMB',
-    IND='Inductor_SMD:L_Changjiang_FNR4030S',
+    IND='Inductor_SMD:L_Changjiang_FNR6045S',
     SOCK2x15='Connector_PinSocket_2.54mm:PinSocket_2x15_P2.54mm_Vertical',
     SOCK1x04='Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Vertical',
     SOCK1x08='Connector_PinSocket_2.54mm:PinSocket_1x08_P2.54mm_Vertical',
@@ -72,7 +72,7 @@ def LCSC(n): return {'LCSC': n}
 sch.text('POWER INPUT: USB-C PD trigger (CH224A, single-resistor mode).  120k on CFG1 requests 20 V;\n'
          'a JP1 jumper adds a resistor in parallel: 7.15k -> 6.8k = 9 V, 30k -> 24k = 12 V, 105k -> 56k = 15 V.\n'
          'No jumper = 20 V.  28 V (210k) is deliberately impossible.  Read at plug-in.\n'
-         'Before the PD contract only C2 (1 uF) is on VBUS (USB-C allows 10 uF): Q1 connects VIN_PD, with the\n'
+         'Before the PD contract only C2 (1 uF) is on VBUS (USB-C allows 10 uF): Q2/Q1 connect VIN_PD, with the\n'
          'regulators, their capacitors and VIN OUT, only when the CH224A pulls PG low.', (20, 40))
 # The power path (USB-C -> fuse -> sink switch -> VIN_PD) is drawn with wires
 # so the PD logic can be followed; the rest of the sheet uses net labels.
@@ -103,7 +103,7 @@ A('F', 'Device:Polyfuse', '3A hold 36V (3425L300/36)', (73.66, RAIL), {'1': 'VBU
   FP['PTC'], LCSC('C20349218'), rot=90, wired={'1', '2'}, fields=ABOVE)
 A('D', 'Device:D_TVS', 'SMBJ22CA', (83.82, RAIL + 10.16), {'1': 'GND', '2': 'VBUS_FUSED'}, FP['SMB'], rot=90,
   wired={'1', '2'}, fields=RIGHT('D1', 'SMBJ22CA', 3.81))
-A('C', 'Device:C', '10uF 50V', (190.5, RAIL + 10.16), {'1': 'VIN_PD', '2': 'GND'}, FP['C1206'], wired={'1', '2'},
+A('C', 'Device:C', '10uF 50V', (210.82, RAIL + 10.16), {'1': 'VIN_PD', '2': 'GND'}, FP['C1206'], wired={'1', '2'},
   fields=RIGHT('C1', '10uF 50V'))
 c = Col(300, 45)
 FLAG(c, 'VBUS_PD'); FLAG(c, 'VBUS_FUSED'); FLAG(c, 'VIN_PD'); FLAG(c, 'GND')
@@ -123,11 +123,11 @@ R(c, '120k 1%', 'PD_CFG1', 'GND')
 R(c, '7.15k 1%', 'PD_R9', 'GND')
 R(c, '30k 1%', 'PD_R12', 'GND')
 R(c, '105k 1%', 'PD_R15', 'GND')
-A('R', 'Device:R', '1k', (166.37, LEDY), {'1': '+5V', '2': 'PD_LED_A'}, FP['R0603'], rot=270, wired={'1', '2'},
+A('R', 'Device:R', '1k', (160.02, LEDY), {'1': '+5V', '2': 'PD_LED_A'}, FP['R0603'], rot=270, wired={'1', '2'},
   fields={'Reference': (0, -2.54, None), 'Value': (0, 2.54, None)})
-A('D', 'Device:LED', 'PD OK (green)', (149.86, LEDY), {'2': 'PD_LED_A', '1': 'PD_PG'}, FP['LED0805'],
+A('D', 'Device:LED', 'PD OK (green)', (143.51, LEDY), {'2': 'PD_LED_A', '1': 'PD_PG'}, FP['LED0805'],
   LCSC('C2297'), wired={'1', '2'}, fields={'Reference': (0, -3.81, None), 'Value': (0, 3.81, None)})
-A('J', 'Connector_Generic:Conn_01x02', 'VIN OUT (PD voltage)', (215.9, RAIL), {'1': 'VIN_PD', '2': 'GND'},
+A('J', 'Connector_Generic:Conn_01x02', 'VIN OUT (PD voltage)', (236.22, RAIL), {'1': 'VIN_PD', '2': 'GND'},
   FP['XH2'], wired={'1', '2'}, fields={'Reference': (0, -3.81, None), 'Value': (13.97, 1.27, None)})
 
 # ================================================================ BUCKS
@@ -148,7 +148,7 @@ for name, part, out, lc, colx in (('5V', 'AP63205WU', '+5V', 'C2071056', 40),
            '1': 'FB_3V3' if name == '3V3' else out},
           FP['TSOT6'], LCSC(lc))
     C(c, '100nF', f'BST_{name}', f'SW_{name}')
-    c.put('L', 'Device:L', '4.7uH 3A' if name == '5V' else '6.8uH 2.5A', {'1': f'SW_{name}', '2': out}, FP['IND'])
+    c.put('L', 'Device:L', '4.7uH 3.3A (Isat 5A)' if name == '5V' else '6.8uH 3A (Isat 3.9A)', {'1': f'SW_{name}', '2': out}, FP['IND'])
     c = Col(colx + 90, 165)
     C(c, '22uF 25V', out, fp=FP['C1206'])
     C(c, '22uF 25V', out, fp=FP['C1206'])
@@ -282,54 +282,72 @@ for i in range(6):
     c.put('J', 'Connector_Generic:Conn_01x03', f'POT{n}', {'1': f'POT{n}_A', '2': f'POT{n}_W', '3': f'POT{n}_B'}, FP['HDR1x03'])
 
 # ================================================================ 3.3 V FEEDBACK (AP63201)
-sch.text('AP63201 feedback: VOUT = 0.8 V x (1 + 47k/15k) = 3.31 V.\n'
-         'Feed-forward cap across the top resistor, scaled from Diodes\' 100 pF with 182k.', (200, 200))
-c = Col(205, 210)
-R(c, '47k', '+3V3', 'FB_3V3')
-R(c, '15k', 'FB_3V3', 'GND')
-C(c, '390pF', '+3V3', 'FB_3V3')
+sch.text('AP63201 feedback: datasheet values\n'
+         'for 3.3 V, 0.8 V x (1 + 196k/62k)\n'
+         '= 3.33 V, 100 pF feed-forward.', (247, 203))
+c = Col(250, 210)
+R(c, '196k 1%', '+3V3', 'FB_3V3')
+R(c, '62k 1%', 'FB_3V3', 'GND')
+C(c, '100pF', '+3V3', 'FB_3V3')
 
 # ================================================================ PD SINK SWITCH
-sch.text('PD sink switch: P-MOSFET Q1, on only after the PD contract (CH224A ~PG low; PG is 32 V-tolerant).\n'
-         'Gate at -VIN/2 (100k/100k): -4.5 V at 9 V, -10 V at 20 V.  C18 (gate-drain) slows turn-on to\n'
-         'about 10 V/ms, limiting the charging current into the ~45 uF behind it to well under 1 A.', (20, 140))
-A('Q', 'MCU_breakout:PMOS_SO8', 'AO4407A', (170.18, RAIL),
-  {'1': 'VBUS_FUSED', '2': 'VBUS_FUSED', '3': 'VBUS_FUSED', '4': 'PD_GATE',
+sch.text('PD sink switch: back-to-back P-MOSFETs Q2 + Q1 (common source PD_SRC), on only after the PD contract (CH224A ~PG low,\n'
+         '32 V-tolerant).  Their body diodes face opposite ways, so a 5 V rail fed from the WeAct USB can\'t reach USB-C VBUS.\n'
+         'Gate at -VIN/2 (100k/100k).  C18 (gate-drain) slows turn-on: ~0.65 A peak into the ~45 uF behind it at 20 V.\n'
+         'C19 (gate-source, 22x C18) stops a VBUS step coupling through C18: 5 V step -> 0.2 V, 15 V -> 0.7 V (Vth min 1.7 V).', (70, 141))
+A('Q', 'MCU_breakout:PMOS_SO8', 'AO4407A', (190.5, RAIL),
+  {'1': 'PD_SRC', '2': 'PD_SRC', '3': 'PD_SRC', '4': 'PD_GATE',
    '5': 'VIN_PD', '6': 'VIN_PD', '7': 'VIN_PD', '8': 'VIN_PD'}, 'Package_SO:SOIC-8_3.9x4.9mm_P1.27mm',
   wired={'1', '2', '3', '4', '5', '6', '7', '8'}, fields={'Reference': (0, -11.43, None), 'Value': (0, -8.89, None)})
-A('R', 'Device:R', '100k', (152.4, RAIL + 7.62), {'1': 'VBUS_FUSED', '2': 'PD_GATE'}, FP['R0603'], wired={'1', '2'},
+A('R', 'Device:R', '100k', (172.72, RAIL + 7.62), {'1': 'PD_SRC', '2': 'PD_GATE'}, FP['R0603'], wired={'1', '2'},
   fields=RIGHT('R34', '100k'))
-A('R', 'Device:R', '100k', (152.4, GY + 6.35), {'1': 'PD_GATE', '2': 'PD_PG'}, FP['R0603'], wired={'1', '2'},
+A('R', 'Device:R', '100k', (172.72, GY + 6.35), {'1': 'PD_GATE', '2': 'PD_PG'}, FP['R0603'], wired={'1', '2'},
   fields=RIGHT('R35', '100k'))
-A('C', 'Device:C', '10nF 50V', (170.18, GY), {'1': 'PD_GATE', '2': 'VIN_PD'}, FP['C0603'], rot=90, wired={'1', '2'},
+A('C', 'Device:C', '10nF 50V', (190.5, GY), {'1': 'PD_GATE', '2': 'VIN_PD'}, FP['C0603'], rot=90, wired={'1', '2'},
   fields={'Reference': (0, -2.54, None), 'Value': (0, 2.54, None)})
+A('Q', 'MCU_breakout:PMOS_SO8', 'AO4407A', (149.86, RAIL),
+  {'1': 'PD_SRC', '2': 'PD_SRC', '3': 'PD_SRC', '4': 'PD_GATE',
+   '5': 'VBUS_FUSED', '6': 'VBUS_FUSED', '7': 'VBUS_FUSED', '8': 'VBUS_FUSED'}, 'Package_SO:SOIC-8_3.9x4.9mm_P1.27mm',
+  rot=180, wired={'1', '2', '3', '4', '5', '6', '7', '8'},
+  fields={'Reference': (0, -11.43, None), 'Value': (0, -8.89, None)})
+A('C', 'Device:C', '220nF 50V', (167.64, RAIL + 7.62), {'1': 'PD_SRC', '2': 'PD_GATE'}, FP['C0603'], wired={'1', '2'},
+  fields={'Reference': (-3.81, -1.27, None), 'Value': (-6.35, 1.27, None)})
 
 # ---- wires for the drawn power path (see POWER INPUT)
 W, J = sch.wire, sch.junction
-xg, xd, xpg, xt = P('Q1', '4')[0], P('Q1', '7')[0], 146.05, 111.76
+xg, xd, xpg, xt = P('Q1', '4')[0], P('Q1', '7')[0], 139.7, 111.76
+xq2d = P('Q2', '7')[0]
 W(P('J1', 'A4'), P('F1', '1'))                                     # VBUS -> fuse
-taps = [83.82, 101.6, xt, 152.4]                                   # TVS, C2, CH224A, R34
-W(*([P('F1', '2')] + [(x, RAIL) for x in taps] + [P('Q1', '3')]))
+taps = [83.82, 101.6, xt]                                          # TVS, C2, CH224A
+W(*([P('F1', '2')] + [(x, RAIL) for x in taps] + [(xq2d, RAIL)]))
 for x in taps: J((x, RAIL))
 W((83.82, RAIL), P('D1', '2')); GNDSYM(P('D1', '1'))
 W((101.6, RAIL), P('C2', '1')); GNDSYM(P('C2', '2'))
 y8, y1 = P('U1', '8')[1], P('U1', '1')[1]
 W((xt, RAIL), (xt, y8), P('U1', '8')); W((xt, y8), (xt, y1), P('U1', '1')); J((xt, y8))
 GNDSYM(P('U1', '0'))
-W(P('Q1', '1'), P('Q1', '2'), P('Q1', '3'))                         # source pins
-W((152.4, RAIL), P('R34', '1'))
-W(P('Q1', '5'), P('Q1', '6'), P('Q1', '7'), P('Q1', '8'))           # drain pins
+# Q2: drains on VBUS_FUSED (left), sources to the common PD_SRC node (right)
+W(P('Q2', '8'), P('Q2', '7'), P('Q2', '6'), P('Q2', '5')); J(P('Q2', '7'))
+W(P('Q2', '1'), P('Q2', '2'), P('Q2', '3')); J(P('Q2', '3'))
+W(P('Q2', '3'), (167.64, RAIL), (172.72, RAIL), P('Q1', '3')); J((167.64, RAIL)); J((172.72, RAIL))
+W(P('Q1', '1'), P('Q1', '2'), P('Q1', '3'))
+W((167.64, RAIL), P('C19', '1')); W((172.72, RAIL), P('R34', '1'))
+W(P('Q1', '5'), P('Q1', '6'), P('Q1', '7'), P('Q1', '8'))           # Q1 drains
 J(P('Q1', '7')); J(P('Q1', '8'))
-# gate node: R34, Q1 gate, R35, C18
-W(P('R34', '2'), (152.4, GY), P('R35', '1'))
-W((152.4, GY), (xg, GY), P('C18', '1')); W(P('Q1', '4'), (xg, GY)); J((152.4, GY)); J((xg, GY))
+# gate node: Q2 gate (crosses the PD_SRC wire, no connection), C19, R34, R35, Q1 gate, C18
+gx2, gy2 = P('Q2', '4'); xgw = 162.56
+W((gx2, gy2), (xgw, gy2), (xgw, GY))
+W((xgw, GY), (167.64, GY), (172.72, GY), (xg, GY), P('C18', '1'))
+J((167.64, GY)); J((172.72, GY)); J((xg, GY))
+W(P('C19', '2'), (167.64, GY)); W(P('R34', '2'), (172.72, GY)); W((172.72, GY), P('R35', '1'))
+W(P('Q1', '4'), (xg, GY))
 W(P('C18', '2'), (xd, GY), P('Q1', '8'))
 # drain side -> C1, VIN OUT and on to the regulators
-W(P('Q1', '7'), (190.5, RAIL), P('J2', '1')); J((190.5, RAIL))
-W((190.5, RAIL), P('C1', '1')); GNDSYM(P('C1', '2'))
+W(P('Q1', '7'), (210.82, RAIL), P('J2', '1')); J((210.82, RAIL))
+W((210.82, RAIL), P('C1', '1')); GNDSYM(P('C1', '2'))
 j2x, j2y = P('J2', '2')
 W((j2x, j2y), (j2x - 2.54, j2y), (j2x - 2.54, j2y + 2.54)); GNDSYM((j2x - 2.54, j2y + 2.54))
-# PG: CH224A pin 10 -> R35 (pulls the gate down) and the PD OK LED
+# PG: CH224A pin 10 -> R35 (pulls the gate down) and the PD OK LED (crosses VBUS_FUSED, no connection)
 px, py = P('U1', '10')
 W((px, py), (xpg, py), (xpg, PGY), P('R35', '2'))
 W((xpg, PGY), (xpg, LEDY), P('D2', '1')); J((xpg, PGY))
@@ -337,9 +355,9 @@ W(P('D2', '2'), P('R5', '2'))
 sch.add(ref('#PWR'), 'power:+5V', '+5V', P('R5', '1'), {'1': '+5V'}, wired={'1'}, rot=270,
         fields={'Value': (3.81, 0, 'left')})
 # net names on the drawn wires
-for net, pt, ang in (('VBUS_PD', (62.23, RAIL), 0), ('VBUS_FUSED', (130.81, RAIL), 0), ('PD_GATE', (153.67, GY), 0),
-                     ('VIN_PD', (179.07, RAIL), 0), ('PD_PG', (xpg, RAIL - 3.81), 90),
-                     ('PD_LED_A', (154.94, LEDY), 0)):
+for net, pt, ang in (('VBUS_PD', (62.23, RAIL), 0), ('VBUS_FUSED', (113.03, RAIL), 0), ('PD_GATE', (173.99, GY), 0),
+                     ('PD_SRC', (173.99, RAIL), 0), ('VIN_PD', (199.39, RAIL), 0), ('PD_PG', (xpg, RAIL - 3.81), 90),
+                     ('PD_LED_A', (148.59, LEDY), 0)):
     sch.label(net, pt, ang)
 
 # ================================================================ SPI CONNECTOR

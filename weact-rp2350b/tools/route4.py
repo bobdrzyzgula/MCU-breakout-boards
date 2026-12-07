@@ -19,7 +19,7 @@ MM, TOMM = pcbnew.FromMM, pcbnew.ToMM
 BOARD = 200.0
 HOLES = ((4, 4), (BOARD - 4, 4), (4, BOARD - 4), (BOARD - 4, BOARD - 4))
 PLANES = {'GND': pcbnew.In1_Cu, '+3V3': pcbnew.In2_Cu}
-POWER = ['VBUS_PD', 'VBUS_FUSED', 'VIN_PD', '+5V', 'SW_5V', 'SW_3V3', 'VCC_LED', 'VCC_LED_ADC']
+POWER = ['VBUS_PD', 'VBUS_FUSED', 'PD_SRC', 'VIN_PD', '+5V', 'SW_5V', 'SW_3V3', 'VCC_LED', 'VCC_LED_ADC']
 VIA_D, VIA_DRILL, CLR = 0.6, 0.3, 0.2
 SPREAD_GAP = 7.5
 

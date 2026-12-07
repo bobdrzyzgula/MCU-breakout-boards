@@ -20,13 +20,13 @@ MM = lambda v: pcbnew.FromMM(float(v))
 G = 0.1                       # grid pitch, mm
 N = 2000                      # 200 mm / G
 MARGIN = 0.09                 # raster error allowance
-POWER = {'VBUS_PD', 'VBUS_FUSED', 'VIN_PD', '+5V', 'SW_5V', 'SW_3V3', 'VCC_LED', 'VCC_LED_ADC'}
+POWER = {'VBUS_PD', 'VBUS_FUSED', 'PD_SRC', 'VIN_PD', '+5V', 'SW_5V', 'SW_3V3', 'VCC_LED', 'VCC_LED_ADC'}
 VIA_D, VIA_DRILL = 0.6, 0.3
 VIA_COST = 25.0               # in grid steps
 TURN_COST = 2.0
 LAYERS = (pcbnew.F_Cu, pcbnew.B_Cu)
 
-WIDE = {'VBUS_PD', 'VBUS_FUSED', 'VIN_PD'}          # 3 A polyfuse path: as wide as will fit
+WIDE = {'VBUS_PD', 'VBUS_FUSED', 'PD_SRC', 'VIN_PD'}          # 3 A polyfuse path: as wide as will fit
 WIDTHS = {'wide': [1.2, 0.8, 0.6, 0.4], 'pow': [0.6, 0.4], 'sig': [0.2]}
 
 def cells_box(x0, y0, x1, y1):

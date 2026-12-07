@@ -49,7 +49,7 @@ THT = ('IDC-Header', 'PinHeader', 'PinSocket', 'SW_Slide', 'SW_CK_JS', 'JST_XH',
 # LCSC numbers chosen on JLCPCB's site (Bob, Dec 2026), keyed by the row's first
 # designator; they fill in rows the schematic has no LCSC field for. Many are
 # JLCPCB's own matches from the BOM upload.
-CHOSEN = {'F1': 'C20349218', 'J1': 'C165948', 'RN1': 'C20197', 'SW4': 'C318884', 'U1': 'C42459160', 'U2': 'C2071056', 'J2': 'C158012', 'J3': 'C25503127', 'J5': 'C41431927', 'J6': 'C49257', 'J8': 'C706880', 'J26': 'C54950809', 'SW1': 'C221663', 'SW2': 'C221829', 'C5': 'C12891', 'C1': 'C13585', 'C4': 'C14663', 'C2': 'C28323', 'R5': 'C21190', 'R6': 'C25803', 'R11': 'C25804', 'R30': 'C23162', 'R7': 'C31850', 'R1': 'C25808', 'R4': 'C2933128', 'R3': 'C22984', 'R2': 'C2933254', 'D1': 'C3019969', 'D3': 'C2286', 'D2': 'C2297', 'U4': 'C53552927'}
+CHOSEN = {'F1': 'C20349218', 'J1': 'C165948', 'RN1': 'C20197', 'SW4': 'C318884', 'U1': 'C42459160', 'U2': 'C2071056', 'J2': 'C158012', 'J3': 'C25503127', 'J5': 'C41431927', 'J6': 'C49257', 'J8': 'C706880', 'J26': 'C54950809', 'SW1': 'C221663', 'SW2': 'C221829', 'C5': 'C12891', 'C1': 'C13585', 'C4': 'C14663', 'C2': 'C28323', 'R5': 'C21190', 'R6': 'C25803', 'R11': 'C25804', 'R30': 'C23162', 'R7': 'C31850', 'R1': 'C25808', 'R4': 'C2933128', 'R3': 'C22984', 'R2': 'C2933254', 'D1': 'C3019969', 'D3': 'C2286', 'D2': 'C2297', 'U4': 'C53552927', 'Q1': 'C16072', 'L1': 'C135302', 'L2': 'C135303'}
 
 rows = collections.OrderedDict()
 for c in root.find('components'):
@@ -66,8 +66,8 @@ for c in root.find('components'):
         for k, d in DESCR.items():
             if k in fp: comment = d
     if ref == 'D2': comment = 'LED 0805 green (PD OK)'
-    if ref == 'L1': comment = '4.7uH 3A inductor 4x4 mm'
-    if ref == 'L2': comment = '6.8uH 2.5A+ inductor 4x4 mm'
+    if ref == 'L1': comment = '4.7uH inductor 6x6 mm, Isat 4.97 A, 3.3 A, 33 mOhm (SMNR6045-4R7MT)'
+    if ref == 'L2': comment = '6.8uH inductor 6x6 mm, Isat 3.9 A, 3 A, 40 mOhm (SMNR6045-6R8MT)'
     key = (comment, fp, lcsc)
     rows.setdefault(key, []).append(ref)
 
