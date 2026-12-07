@@ -93,10 +93,10 @@ for num, lab in (('1', 'RUN (reset)'), ('2', 'ADC VREF'), ('3', '3V3'), ('4', 'G
 hide_ref('J6', 'J7')
 
 # ---- J40 (SPI box header) and J41 (its CS and A1-A3 patch pins), bottom edge
-x1, y1 = pad('J40', '1'); _, y2 = pad('J40', '2')
-xr = x1 + 4 * 2.54 + 7.2                        # right of the shroud
-text('SPI  1:3V3  3:SCK  5:MOSI  7:MISO  9:CS', xr, y1, just=1)
-text('2:GND  4:A1  6:A2  8:A3  10:GND', xr, y2, just=1)
+x1, y1 = pad('J40', '1')                        # J40 stands vertically, pin 1 at the bottom
+xl, yl = pad('J41', '4')
+text('J40 SPI (pin 1 bottom right)  1:3V3  3:SCK  5:MOSI  7:MISO  9:CS', xl + 3.0, yl - 3.6, just=1)
+text('2:GND  4:A1  6:A2  8:A3  10:GND', xl + 3.0, yl - 1.6, just=1)
 for num, lab in (('1', 'CS'), ('2', 'A1'), ('3', 'A2'), ('4', 'A3')):
     x, y = pad('J41', num); text(lab, x, y - 2.1)
 hide_ref('J40', 'J41')

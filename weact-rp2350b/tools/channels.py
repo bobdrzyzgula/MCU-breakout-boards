@@ -172,8 +172,13 @@ def rect_zone(net, x0, y0, x1, y1):
     b.Add(z)
 # +5V into the bottom proto grid's +5V row, down the free column at its right
 # end. Left to the router, this link failed after the Q2/SPI-header rework.
-path([(148.59, 144.78), (149.6, 145.79), (149.6, 184.4), (148.58, 185.42), (147.32, 185.42)],
+path([(148.59, 144.78), (149.6, 145.79), (149.6, 194.56), (148.58, 195.58), (147.32, 195.58)],
      '+5V', layer=pcbnew.B_Cu, w=0.6)
+
+# SPI box header (J40) to the bus jumper column (J31): straight across on F.Cu.
+for jp, jb in (('7', '3'), ('5', '4'), ('3', '5')):            # MISO B3, MOSI B4, SCK B5
+    pa, pb = pads_of(F['J40'])[jp], pads_of(F['J31'])[jb]
+    path([xy(pa), xy(pb)], pa.GetNetname())
 
 groups = {}
 for u in buffers:

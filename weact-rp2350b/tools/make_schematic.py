@@ -283,11 +283,11 @@ for i in range(6):
 
 # ================================================================ 3.3 V FEEDBACK (AP63201)
 sch.text('AP63201 feedback: datasheet values\n'
-         'for 3.3 V, 0.8 V x (1 + 196k/62k)\n'
-         '= 3.33 V, 100 pF feed-forward.', (247, 203))
+         'for 3.3 V (62k -> 61.9k, E96, stocked):\n'
+         '0.8 V x (1 + 196k/61.9k) = 3.33 V.', (247, 203))
 c = Col(250, 210)
 R(c, '196k 1%', '+3V3', 'FB_3V3')
-R(c, '62k 1%', 'FB_3V3', 'GND')
+R(c, '61.9k 1%', 'FB_3V3', 'GND')
 C(c, '100pF', '+3V3', 'FB_3V3')
 
 # ================================================================ PD SINK SWITCH
@@ -361,14 +361,14 @@ for net, pt, ang in (('VBUS_PD', (62.23, RAIL), 0), ('VBUS_FUSED', (113.03, RAIL
     sch.label(net, pt, ang)
 
 # ================================================================ SPI CONNECTOR
-sch.text('SPI: buses B3-B5 are SCK, MOSI (RP2350 TX) and MISO (RX), brought with 3.3 V and GND to a\n'
+sch.text('SPI: buses B3-B5 are MISO (RX), MOSI (RP2350 TX) and SCK, brought with 3.3 V and GND to a\n'
          'shrouded 2x5 box header at the bottom edge.  CS and A1-A3 are not bussed: each goes to its own\n'
          'pin of J41 at the left end of the bottom edge, to be jumpered from any GPIO (D/C, reset and the like).\n'
          'A second SPI device can take SCK/MOSI/MISO off the buses with its CS from another GPIO.', (420, 200))
 c = Col(440, 215, gap=14)
 c.put('J', 'Connector_Generic:Conn_02x05_Odd_Even', 'SPI',
-      {'1': '+3V3', '2': 'GND', '3': 'BUS3', '4': 'SPI_A1', '5': 'BUS4', '6': 'SPI_A2',
-       '7': 'BUS5', '8': 'SPI_A3', '9': 'SPI_CS', '10': 'GND'}, 'Connector_IDC:IDC-Header_2x05_P2.54mm_Vertical')
+      {'1': '+3V3', '2': 'GND', '3': 'BUS5', '4': 'SPI_A1', '5': 'BUS4', '6': 'SPI_A2',
+       '7': 'BUS3', '8': 'SPI_A3', '9': 'SPI_CS', '10': 'GND'}, 'Connector_IDC:IDC-Header_2x05_P2.54mm_Vertical')
 c.put('J', 'Connector_Generic:Conn_01x04', 'SPI CS, A1-A3',
       {'1': 'SPI_CS', '2': 'SPI_A1', '3': 'SPI_A2', '4': 'SPI_A3'}, FP['HDR1x03'].replace('1x03', '1x04'))
 

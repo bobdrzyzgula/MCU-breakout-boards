@@ -293,7 +293,7 @@ def proto(name, x0, y0, cols, rows, buses=None):
         t = pcbnew.PCB_TRACK(board); t.SetStart(pcbnew.VECTOR2I(MM(x0 - 2.54), MM(yb)))
         t.SetEnd(pcbnew.VECTOR2I(MM(x0 + 2.54 * (cols - 1)), MM(yb))); t.SetWidth(MM(0.4))
         t.SetLayer(pcbnew.B_Cu); t.SetNet(net(bn)); t.SetLocked(True); board.Add(t)
-        silk('B' + bn[3:], x0 - 6.0, yb, 0, 0.9)
+        silk('B' + bn[3:], x0 - 5.0, yb, 0, 0.8)
     for c in range(0, cols, 5):
         silk(str(c + 1), x0 + 2.54 * c, y0 - 2.2, 0, 0.9)
     if not buses:
@@ -312,17 +312,26 @@ for i in range(6):
     place(f'RV{i + 1}', x, y, 180)
     place_by_pads(f'J{34 + i}', {'1': (x + 2.54, y + 4.6), '2': (x, y + 4.6)})
     fps[f'J{34 + i}'].Reference().SetVisible(False)
-proto('PROTO2', 10.16, 152.40, 55, 14, buses={r: f'BUS{r - 1}' for r in range(2, 12)})
-place_by_pads('J31', {'1': (10.16 - 2.54, 152.40 + 2 * 2.54), '2': (10.16 - 2.54, 152.40 + 3 * 2.54)})
-silk('SDA', 10.16 + 2.54 * 55 + 1.0, 152.40 + 2 * 2.54, 0, 0.8)
-silk('SCL', 10.16 + 2.54 * 55 + 1.0, 152.40 + 3 * 2.54, 0, 0.8)
-for k, lab in enumerate(('SCK', 'MOSI', 'MISO')):             # B3-B5 go to the SPI header
-    silk(lab, 10.16 + 2.54 * 55 + 1.3, 152.40 + (4 + k) * 2.54, 0, 0.8)
-# SPI box header and its CS and A1-A3 patch pins (J41) at the left end of the
-# bottom edge: short jumpers from the GPIO headers, and a short run from the
-# bus jumper column (J31) to the header.
-place_by_pads('J40', {'1': (30.0, 195.0), '3': (32.54, 195.0)})
-place_by_pads('J41', {'1': (13.97, 193.04), '2': (16.51, 193.04)})
+# Bus grid along the bottom edge, 49 columns, starting six columns in from
+# the left to make room for the SPI box header (J40) beside the bus jumper
+# column (J31): J40's pins 7, 5 and 3 line up with buses B3, B4 and B5, so
+# MISO, MOSI and SCK reach the jumper column on short straight traces.
+P2X, P2Y, P2C = 25.4, 162.56, 49
+proto('PROTO2', P2X, P2Y, P2C, 14, buses={r: f'BUS{r - 1}' for r in range(2, 12)})
+place_by_pads('J31', {'1': (P2X - 2.54, P2Y + 2 * 2.54), '2': (P2X - 2.54, P2Y + 3 * 2.54)})
+silk('SDA', P2X + 2.54 * P2C + 1.0, P2Y + 2 * 2.54, 0, 0.8)
+silk('SCL', P2X + 2.54 * P2C + 1.0, P2Y + 3 * 2.54, 0, 0.8)
+for k, lab in enumerate(('MISO', 'MOSI', 'SCK')):             # B3-B5 go to the SPI header
+    silk(lab, P2X + 2.54 * P2C + 1.3, P2Y + (4 + k) * 2.54, 0, 0.8)
+# SPI box header standing vertically left of the bus jumper column, pin 1 at
+# the bottom, odd pins facing J31; its CS and A1-A3 patch pins (J41) in the
+# strip between the GPIO headers and the bus grid, close to both.
+place_by_pads('J40', {'1': (P2X - 11.43, P2Y + 7 * 2.54), '3': (P2X - 11.43, P2Y + 6 * 2.54)})
+place_by_pads('J41', {'1': (10.16, 158.0), '2': (12.7, 158.0)})
+# J40 pin 10 (GND) is boxed in by the SPI feeds on F.Cu, leaving room for only
+# one thermal spoke there; connect it solidly instead (DRC: starved thermal).
+for pd in fps['J40'].Pads():
+    if pd.GetNumber() == '10': pd.SetZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
 
 pcbnew.SaveBoard(OUT, board)
 print('wrote', OUT, len(fps), 'footprints,', len(nets), 'nets')

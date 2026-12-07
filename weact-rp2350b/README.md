@@ -85,29 +85,33 @@ sockets, switches and JST connector are hand-soldered).
 - **Prototyping area:** a plated-through grid on 0.1" pitch in the middle, about
   70 × 122 mm (28 × 49 holes), with a 3.3 V and a GND row along its top edge and
   a GND and a 5 V row along its bottom edge; the other holes are unconnected.
-- **Signal buses:** the lower grid (55 × 14 holes) has the same rails, but its
-  ten inner rows are each joined end to end as buses B1–B10, like the rails of a
-  breadboard. Each bus starts at a pin of the bus header (J31) at the MCU end, so
-  any GPIO's S pin can be jumpered onto any bus. B1 and B2 are also the I²C bus
-  to the OLED docks: **B1 = SDA, B2 = SCL**, with 4.7 kΩ pull-ups to 3.3 V.
-- **SPI header:** buses B3–B5 are also an SPI bus, **B3 = SCK, B4 = MOSI (the
-  RP2350's TX), B5 = MISO (RX)**, brought with 3.3 V and GND to a shrouded 2×5
-  box header (J40) on the bottom edge, for SPI displays and other off-board
-  devices. The box header's notch keys the cable; you'll make a cable to suit
-  each device. Its other four signals, **CS and A1–A3, are not bussed**: each
-  goes only to its own pin of a 4-pin header (J41, pins CS, A1, A2, A3). J40
-  and J41 sit together at the left end of the bottom edge, close to the GPIO
-  headers and the bus jumper column, so you jumper in the
-  chip select and whatever else the device needs (D/C, reset, an interrupt).
-  B6 stays a plain bus. A second SPI device can pick SCK, MOSI and MISO off
-  the bus rows and take its CS from another GPIO.
+- **Signal buses:** the lower grid (49 × 14 holes, along the bottom edge) has
+  the same rails, but its ten inner rows are each joined end to end as buses
+  B1–B10, like the rails of a breadboard. Each bus starts at a pin of the bus
+  header (J31) at the MCU end, so any GPIO's S pin can be jumpered onto any
+  bus. B1 and B2 are also the I²C bus to the OLED docks: **B1 = SDA, B2 =
+  SCL**, with 4.7 kΩ pull-ups to 3.3 V.
+- **SPI header:** buses B3–B5 are also an SPI bus, **B3 = MISO (the RP2350's
+  RX), B4 = MOSI (TX), B5 = SCK**, brought with 3.3 V and GND to a shrouded
+  2×5 box header (J40), for SPI displays and other off-board devices. The box
+  header's notch keys the cable; you'll make a cable to suit each device. J40
+  stands upright just left of the bus header, pin 1 at the bottom right, so
+  its MISO, MOSI and SCK pins sit level with B3, B4 and B5 and reach them on
+  short straight traces. (That's why the order runs MISO, MOSI, SCK down the
+  buses.) Its other four signals, **CS and A1–A3, are not bussed**: each goes
+  only to its own pin of a 4-pin header (J41, pins CS, A1, A2, A3) in the
+  strip between the GPIO headers and the bus grid, where the jumpers from the
+  GPIOs are short. You jumper in the chip select and whatever else the device
+  needs (D/C, reset, an interrupt). B6 stays a plain bus. A second SPI device
+  can pick SCK, MOSI and MISO off the bus rows and take its CS from another
+  GPIO.
 
   | J40 pin | Signal | | J40 pin | Signal |
   |---|---|---|---|---|
   | 1 | 3.3 V | | 2 | GND |
-  | 3 | SCK (B3) | | 4 | A1 (J41) |
+  | 3 | SCK (B5) | | 4 | A1 (J41) |
   | 5 | MOSI (B4) | | 6 | A2 (J41) |
-  | 7 | MISO (B5) | | 8 | A3 (J41) |
+  | 7 | MISO (B3) | | 8 | A3 (J41) |
   | 9 | CS (J41) | | 10 | GND |
 
   The supply pin is 3.3 V only; a device that needs 5 V can take it from the
@@ -169,8 +173,8 @@ sockets, switches and JST connector are hand-soldered).
     so pick a voltage the adapter offers. The PD OK LED tells you the contract
     was made.
 - **Regulators:** an AP63205 (5 V, 2 A) and an AP63201 (2 A) set to 3.3 V by a
-  196k/62k divider with a 100 pF feed-forward capacitor (the datasheet's
-  values for 3.3 V), both running from the PD voltage. The 3.3 V side was meant
+  196k/61.9k divider with a 100 pF feed-forward capacitor (the datasheet's
+  values for 3.3 V, with 61.9k, the nearest 1% value JLCPCB stocks, for 62k), both running from the PD voltage. The 3.3 V side was meant
   to be the fixed AP63203, but that was out of stock everywhere in December
   2026. The AP63201 is the adjustable member of the same family; it switches at
   500 kHz instead of 1.1 MHz, so its inductor is 6.8 µH instead of 4.7 µH. Both inductors are 6 × 6 mm
@@ -361,3 +365,30 @@ photos in this project show the board rotated 180°.
 The VIN-out connector carries whatever voltage the PD adapter supplies, up to
 20 V at several amps. Treat it like a bench supply. Check the JP1 setting before
 plugging in, and remember that no jumper means 20 V.
+
+The 3 A fuse is there for faults, not to hold you to the adapter's rating: a
+resettable fuse carries its hold current indefinitely and can pass well over
+3 A for seconds before it trips. Keep the regulators' load plus whatever VIN
+OUT supplies within the current the adapter advertises at the chosen voltage
+(a 60 W adapter gives 3 A at 20 V but may give less at 9 V). A PD adapter
+does limit its own output, but don't rely on that as a fuse.
+
+## Bring-up checks
+
+The PD sink switch is designed on paper, not yet measured. On the first board,
+before trusting it, check these with a scope:
+
+1. **WeAct USB only** (no PD adapter): VBUS at the USB-C connector (J1) should
+   stay near 0 V, while VIN OUT sits at about 4.4 V (open item 2).
+2. **Plug-in:** with a PD adapter at each JP1 setting, VIN_PD (at C1) should
+   stay at 0 V until the PD OK LED lights, then rise over a few milliseconds.
+   Measure the charging current if you can (a current probe, or the drop
+   across F1); it should stay under about 1 A.
+3. **Unplug, and an adapter that refuses the voltage:** the switch should
+   stay off, and VBUS at J1 shouldn't spike above the TVS rating. The switch
+   turns off slowly (C19 and R34 give about a 23 ms time constant). That
+   doesn't matter when the adapter is unplugged, since the supply goes away
+   anyway, but it's worth seeing on the scope.
+4. **3.3 V and 5 V rails:** check the voltages, then load each to 1–2 A
+   briefly and look at the ripple and at a load step for ringing.
+
