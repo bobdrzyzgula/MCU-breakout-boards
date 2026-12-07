@@ -321,9 +321,9 @@ photos in this project show the board rotated 180°.
    ICs. The passives, LEDs, buffers, fuse, TVS and inductors will be picked from
    JLCPCB's basic-parts library at the BOM stage.
 4. **CH224A footprint.** The ESSOP-10 footprint
-   `MCU_breakout:ESSOP-10_3.9x4.9mm_P1.0mm_EP` exists, but its exposed-pad size
-   (2.1 × 3.1 mm) is an estimate: WCH's drawing doesn't dimension it. Check it
-   against the LCSC/EasyEDA footprint for C42459160 before ordering.
+   `MCU_breakout:ESSOP-10_3.9x4.9mm_P1.0mm_EP` has its exposed pad at
+   2.1 × 3.3 mm, checked against the LCSC/EasyEDA footprint for C42459160
+   (WCH's own drawing doesn't dimension it).
 5. **Layout review.** The routing is machine-made. It passes DRC, but it
    hasn't had a human look yet. The S/V/G header courtyards overlap by design,
    since the rows sit 2.54 mm apart.
