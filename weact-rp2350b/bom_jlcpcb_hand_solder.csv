@@ -2,8 +2,8 @@
 JST XH 2-pin vertical (B2B-XH-A),J2,JST_XH_B2B-XH-A_1x02_P2.50mm_Vertical,C158012
 Pin socket 2x15 2.54 mm female,"J3,J4",PinSocket_2x15_P2.54mm_Vertical,C25503127
 Pin socket 1x04 2.54 mm female,"J5,J32,J33",PinSocket_1x04_P2.54mm_Vertical,C41431927
-Pin header 1x03 2.54 mm male,"J6,J34,J35,J36,J37,J38,J39,J41",PinHeader_1x03_P2.54mm_Vertical,C49257
-Pin header 1x04 2.54 mm male,J7,PinHeader_1x04_P2.54mm_Vertical,
+Pin header 1x03 2.54 mm male,"J6,J34,J35,J36,J37,J38,J39",PinHeader_1x03_P2.54mm_Vertical,C49257
+Pin header 1x04 2.54 mm male,"J7,J41",PinHeader_1x04_P2.54mm_Vertical,
 Pin header 1x08 2.54 mm male,"J8,J9,J10,J11,J12,J13,J14,J15,J16,J17,J18,J19,J20,J21,J22,J23,J24,J25",PinHeader_1x08_P2.54mm_Vertical,C706880
 Pin header 1x10 2.54 mm male,"J26,J27,J28,J29,J30,J31",PinHeader_1x10_P2.54mm_Vertical,C54950809
 Shrouded box header 2x5 2.54 mm (IDC),J40,IDC-Header_2x05_P2.54mm_Vertical,

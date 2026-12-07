@@ -92,13 +92,14 @@ for num, lab in (('1', 'RUN (reset)'), ('2', 'ADC VREF'), ('3', '3V3'), ('4', 'G
     x, y = pad('J7', num); text(lab, x + 1.5, y, just=1)
 hide_ref('J6', 'J7')
 
-# ---- J40 (SPI box header) and J41 (its A1-A3 patch pins), bottom edge
+# ---- J40 (SPI box header) and J41 (its CS and A1-A3 patch pins), bottom edge
 x1, y1 = pad('J40', '1'); _, y2 = pad('J40', '2')
 xl = x1 - 7.2                                   # left of the shroud
 text('SPI  1:3V3  3:SCK  5:MOSI  7:MISO  9:CS', xl, y1, just=-1)
 text('2:GND  4:A1  6:A2  8:A3  10:GND', xl, y2, just=-1)
-for num, lab in (('1', 'A1'), ('2', 'A2'), ('3', 'A3')):
+for num, lab in (('1', 'CS'), ('2', 'A1'), ('3', 'A2'), ('4', 'A3')):
     x, y = pad('J41', num); text(lab, x, y - 2.1)
+x, y = pad('J41', '4'); text('SPI (J40)', x + 2.8, y, just=1)
 hide_ref('J40', 'J41')
 
 pcbnew.SaveBoard(PCB, b)

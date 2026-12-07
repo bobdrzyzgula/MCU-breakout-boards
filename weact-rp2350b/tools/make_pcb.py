@@ -316,11 +316,12 @@ proto('PROTO2', 10.16, 152.40, 55, 14, buses={r: f'BUS{r - 1}' for r in range(2,
 place_by_pads('J31', {'1': (10.16 - 2.54, 152.40 + 2 * 2.54), '2': (10.16 - 2.54, 152.40 + 3 * 2.54)})
 silk('SDA', 10.16 + 2.54 * 55 + 1.0, 152.40 + 2 * 2.54, 0, 0.8)
 silk('SCL', 10.16 + 2.54 * 55 + 1.0, 152.40 + 3 * 2.54, 0, 0.8)
-for k, lab in enumerate(('SCK', 'MOSI', 'MISO', 'CS')):       # B3-B6 go to the SPI header
+for k, lab in enumerate(('SCK', 'MOSI', 'MISO')):             # B3-B5 go to the SPI header
     silk(lab, 10.16 + 2.54 * 55 + 1.3, 152.40 + (4 + k) * 2.54, 0, 0.8)
-# SPI box header and its A1-A3 patch pins, along the bottom edge
+# SPI box header on the bottom edge; its CS and A1-A3 patch pins (J41) at the
+# left end of the edge, near the GPIO headers, so the jumpers stay short.
 place_by_pads('J40', {'1': (122.0, 195.0), '3': (124.54, 195.0)})
-place_by_pads('J41', {'1': (141.0, 193.73), '2': (143.54, 193.73)})
+place_by_pads('J41', {'1': (13.97, 193.04), '2': (16.51, 193.04)})
 
 pcbnew.SaveBoard(OUT, board)
 print('wrote', OUT, len(fps), 'footprints,', len(nets), 'nets')

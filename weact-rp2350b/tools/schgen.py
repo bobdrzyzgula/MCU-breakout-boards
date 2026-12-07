@@ -72,6 +72,7 @@ class Schematic:
         self.libsyms = {}
         self.comps = []   # (ref, libid, value, pins->net)
         self.texts = []
+        self.pinpos = {}  # ref -> pin number -> (x, y)
 
     def _effects(self, size=1.27, hide=False, justify=None):
         e = [Sym('effects'), [Sym('font'), [Sym('size'), size, size]]]
@@ -79,8 +80,9 @@ class Schematic:
         if hide: e.append(Sym('hide'))
         return e
 
-    def add(self, ref, libid, value, at, nets, footprint='', props=None, nc_unused=True, rot=0):
-        """nets: dict pin-number -> net name (None = no-connect)."""
+    def add(self, ref, libid, value, at, nets, footprint='', props=None, nc_unused=True, rot=0, wired=(), fields=None):
+        """nets: dict pin-number -> net name (None = no-connect).
+        wired: pin numbers that get a drawn wire instead of a net label."""
         if libid not in self.libsyms:
             s = get_symbol(libid); s[1] = libid
             self.libsyms[libid] = s
@@ -103,16 +105,24 @@ class Schematic:
                 ('Datasheet', '~', (x0, y0), True)]
         for k, v in (props or {}).items():
             allp.append((k, v, (x0, y0), True))
+        fields = fields or {}
         for k, v, (px, py), hide in allp:
-            node.append([Sym('property'), k, v, [Sym('at'), px, py, rot], self._effects(hide=hide or (k == 'Value' and ref.startswith('#')))])
+            just = None
+            if k in fields:
+                dx, dy, just = fields[k]
+                px, py = snap(x0 + dx, 0.635), snap(y0 + dy, 0.635)
+            hide = hide or (ref.startswith('#') and (k == 'Reference' or ref.startswith('#FLG')))
+            node.append([Sym('property'), k, v, [Sym('at'), px, py, rot % 180 if k in fields else rot], self._effects(hide=hide, justify=just)])
         for p in pins:
             node.append([Sym('pin'), p['number'], [Sym('uuid'), U()]])
         node.append([Sym('instances'), [Sym('project'), self.project,
                      [Sym('path'), '/' + self.root, [Sym('reference'), ref], [Sym('unit'), 1]]]])
         self.items.append(node)
         used = {}
+        self.pinpos[ref] = {p['number']: (snap(x0 + p['x']), snap(y0 - p['y'])) for p in pins}
         for p in pins:
             px, py = snap(x0 + p['x']), snap(y0 - p['y'])
+            if p['number'] in wired: continue
             net = nets.get(p['number'], '__NC__' if nc_unused else None)
             if p['number'] in nets and nets[p['number']] is None:
                 net = '__NC__'
@@ -136,6 +146,21 @@ class Schematic:
         self.comps.append((ref, libid, value, {p['number']: nets.get(p['number']) for p in pins}, footprint, dict(props or {})))
         return (min(p['x'] for p in pins) if pins else 0, max(p['x'] for p in pins) if pins else 0,
                 min(ys), max(ys))
+
+    def wire(self, *pts):
+        """Polyline through the given points (each segment must be horizontal or vertical)."""
+        for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+            self.items.append([Sym('wire'), [Sym('pts'), [Sym('xy'), snap(x1), snap(y1)], [Sym('xy'), snap(x2), snap(y2)]],
+                               [Sym('stroke'), [Sym('width'), 0], [Sym('type'), Sym('default')]], [Sym('uuid'), U()]])
+
+    def junction(self, pt):
+        self.items.append([Sym('junction'), [Sym('at'), snap(pt[0]), snap(pt[1])], [Sym('diameter'), 0],
+                           [Sym('color'), 0, 0, 0, 0], [Sym('uuid'), U()]])
+
+    def label(self, net, pt, ang=0):
+        just = 'right bottom' if ang == 180 else 'left bottom'
+        self.items.append([Sym('label'), net, [Sym('at'), snap(pt[0]), snap(pt[1]), ang],
+                           [Sym('fields_autoplaced')], self._effects(justify=just), [Sym('uuid'), U()]])
 
     def text(self, s, at, size=2.54):
         self.items.append([Sym('text'), s, [Sym('at'), snap(at[0]), snap(at[1]), 0],

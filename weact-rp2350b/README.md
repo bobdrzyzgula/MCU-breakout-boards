@@ -48,8 +48,11 @@ python3 tools/silk_tidy.py
 Hand edits to the board would be lost by a rebuild, so once the layout is
 accepted, the board file becomes the master and these scripts are retired.
 
-The schematic is generated, so every connection is a net label on a pin rather
-than a drawn wire. To regenerate and check it:
+The schematic is generated, so most connections are net labels on pins rather
+than drawn wires. The exception is the power path, USB-C through the fuse and
+the PD sink switch to VIN_PD (with the CH224A's PG line and the PD OK LED),
+which is drawn with wires so its logic can be followed. To regenerate and
+check it:
 
 ```sh
 python3 tools/make_schematic.py
@@ -87,21 +90,24 @@ sockets, switches and JST connector are hand-soldered).
   breadboard. Each bus starts at a pin of the bus header (J31) at the MCU end, so
   any GPIO's S pin can be jumpered onto any bus. B1 and B2 are also the I²C bus
   to the OLED docks: **B1 = SDA, B2 = SCL**, with 4.7 kΩ pull-ups to 3.3 V.
-- **SPI header:** buses B3–B6 are also an SPI bus, **B3 = SCK, B4 = MOSI (the
-  RP2350's TX), B5 = MISO (RX), B6 = CS**, brought with 3.3 V and GND to a
-  shrouded 2×5 box header (J40) on the bottom edge, for SPI displays and other
-  off-board devices. Three more of its pins, A1–A3, go only to a 3-pin header
-  (J41) beside it, for patching in extra chip selects, D/C, reset or whatever
-  the device needs. The box header's notch keys the cable; you'll make a cable
-  to suit each device.
+- **SPI header:** buses B3–B5 are also an SPI bus, **B3 = SCK, B4 = MOSI (the
+  RP2350's TX), B5 = MISO (RX)**, brought with 3.3 V and GND to a shrouded 2×5
+  box header (J40) on the bottom edge, for SPI displays and other off-board
+  devices. The box header's notch keys the cable; you'll make a cable to suit
+  each device. Its other four signals, **CS and A1–A3, are not bussed**: each
+  goes only to its own pin of a 4-pin header (J41, pins CS, A1, A2, A3) at the
+  left end of the bottom edge, close to the GPIO headers, so you jumper in the
+  chip select and whatever else the device needs (D/C, reset, an interrupt).
+  B6 stays a plain bus. A second SPI device can pick SCK, MOSI and MISO off
+  the bus rows and take its CS from another GPIO.
 
   | J40 pin | Signal | | J40 pin | Signal |
   |---|---|---|---|---|
   | 1 | 3.3 V | | 2 | GND |
-  | 3 | SCK (B3) | | 4 | A1 |
-  | 5 | MOSI (B4) | | 6 | A2 |
-  | 7 | MISO (B5) | | 8 | A3 |
-  | 9 | CS (B6) | | 10 | GND |
+  | 3 | SCK (B3) | | 4 | A1 (J41) |
+  | 5 | MOSI (B4) | | 6 | A2 (J41) |
+  | 7 | MISO (B5) | | 8 | A3 (J41) |
+  | 9 | CS (J41) | | 10 | GND |
 
   The supply pin is 3.3 V only; a device that needs 5 V can take it from the
   bus strips through one of A1–A3.

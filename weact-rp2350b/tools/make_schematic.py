@@ -73,37 +73,62 @@ sch.text('POWER INPUT: USB-C PD trigger (CH224A, single-resistor mode).  120k on
          'a JP1 jumper adds a resistor in parallel: 7.15k -> 6.8k = 9 V, 30k -> 24k = 12 V, 105k -> 56k = 15 V.\n'
          'No jumper = 20 V.  28 V (210k) is deliberately impossible.  Read at plug-in.\n'
          'Before the PD contract only C2 (1 uF) is on VBUS (USB-C allows 10 uF): Q1 connects VIN_PD, with the\n'
-         'regulators, their capacitors and VIN OUT, only when the CH224A pulls PG low.', (20, 22))
-c = Col(40, 40)
-c.put('J', 'Connector:USB_C_Receptacle_USB2.0_16P', 'USB-C PD in',
-      {'A4': 'VBUS_PD', 'A9': 'VBUS_PD', 'B4': 'VBUS_PD', 'B9': 'VBUS_PD',
-       'A1': 'GND', 'A12': 'GND', 'B1': 'GND', 'B12': 'GND', 'S1': 'GND',
-       'A5': 'PD_CC1', 'B5': 'PD_CC2', 'A6': None, 'A7': None, 'B6': None, 'B7': None,
-       'A8': None, 'B8': None}, FP['USBC'], LCSC('C165948'))
-c = Col(100, 40)
-c.put('F', 'Device:Polyfuse', '3A hold 36V (3425L300/36)', {'1': 'VBUS_PD', '2': 'VBUS_FUSED'}, FP['PTC'], LCSC('C20349218'))
-c.put('D', 'Device:D_TVS', 'SMBJ22CA', {'1': 'GND', '2': 'VBUS_FUSED'}, FP['SMB'])
-C(c, '10uF 50V', 'VIN_PD', fp=FP['C1206'])
+         'regulators, their capacitors and VIN OUT, only when the CH224A pulls PG low.', (20, 40))
+# The power path (USB-C -> fuse -> sink switch -> VIN_PD) is drawn with wires
+# so the PD logic can be followed; the rest of the sheet uses net labels.
+# Parts are created in the same order as before so reference numbers hold;
+# the wires are added in the PD SINK SWITCH section, once Q1 exists.
+def A(prefix, libid, value, at, nets, fp='', props=None, rot=0, wired=(), fields=None):
+    rr = ref(prefix)
+    sch.add(rr, libid, value, at, nets, fp, props, rot=rot, wired=set(wired), fields=fields)
+    return rr
+def P(r, n): return sch.pinpos[r][n]
+def GNDSYM(pt):
+    sch.add(ref('#PWR'), 'power:GND', 'GND', pt, {'1': 'GND'}, wired={'1'},
+            fields={'Value': (0, 5.08, None)})
+def RIGHT(r, v, dx=2.54):     # fields beside a vertical part (centred text; no justify, which rotates)
+    return {'Reference': (dx + 0.55 * len(r), -1.27, None), 'Value': (dx + 0.55 * len(v), 1.27, None)}
+ABOVE = {'Reference': (0, -7.62, None), 'Value': (0, -5.08, None)}            # over a horizontal part
+RAIL = 81.28                    # VBUS_FUSED / VIN_PD wire
+GY = RAIL + 13.97               # PD_GATE wire
+PGY = GY + 10.16                # PD_PG at R35
+LEDY = PGY + 7.62               # PD OK LED
+A('J', 'Connector:USB_C_Receptacle_USB2.0_16P', 'USB-C PD in', (45.72, RAIL + 15.24),
+  {'A4': 'VBUS_PD', 'A9': 'VBUS_PD', 'B4': 'VBUS_PD', 'B9': 'VBUS_PD',
+   'A1': 'GND', 'A12': 'GND', 'B1': 'GND', 'B12': 'GND', 'S1': 'GND',
+   'A5': 'PD_CC1', 'B5': 'PD_CC2', 'A6': None, 'A7': None, 'B6': None, 'B7': None,
+   'A8': None, 'B8': None}, FP['USBC'], LCSC('C165948'), wired={'A4', 'A9', 'B4', 'B9'},
+  fields={'Reference': (0, -24.13, None), 'Value': (0, -21.59, None)})
+A('F', 'Device:Polyfuse', '3A hold 36V (3425L300/36)', (73.66, RAIL), {'1': 'VBUS_PD', '2': 'VBUS_FUSED'},
+  FP['PTC'], LCSC('C20349218'), rot=90, wired={'1', '2'}, fields=ABOVE)
+A('D', 'Device:D_TVS', 'SMBJ22CA', (83.82, RAIL + 10.16), {'1': 'GND', '2': 'VBUS_FUSED'}, FP['SMB'], rot=90,
+  wired={'1', '2'}, fields=RIGHT('D1', 'SMBJ22CA', 3.81))
+A('C', 'Device:C', '10uF 50V', (190.5, RAIL + 10.16), {'1': 'VIN_PD', '2': 'GND'}, FP['C1206'], wired={'1', '2'},
+  fields=RIGHT('C1', '10uF 50V'))
+c = Col(300, 45)
 FLAG(c, 'VBUS_PD'); FLAG(c, 'VBUS_FUSED'); FLAG(c, 'VIN_PD'); FLAG(c, 'GND')
-
-c = Col(150, 40)
-C(c, '1uF 50V', 'VBUS_FUSED', fp=FP['C0805'])
-c = Col(200, 40)
-c.put('U', 'MCU_breakout:CH224A', 'CH224A',
-      {'1': 'VBUS_FUSED', '8': 'VBUS_FUSED', '9': 'PD_CFG1', '2': None, '3': None,
-       '7': 'PD_CC1', '6': 'PD_CC2', '4': None, '5': None, '10': 'PD_PG', '0': 'GND'},
-      'MCU_breakout:ESSOP-10_3.9x4.9mm_P1.0mm_EP', LCSC('C42459160'))
+A('C', 'Device:C', '1uF 50V', (101.6, RAIL + 10.16), {'1': 'VBUS_FUSED', '2': 'GND'}, FP['C0805'], wired={'1', '2'},
+  fields=RIGHT('C2', '1uF 50V'))
+A('U', 'MCU_breakout:CH224A', 'CH224A', (127.0, RAIL - 22.86),
+  {'1': 'VBUS_FUSED', '8': 'VBUS_FUSED', '9': 'PD_CFG1', '2': None, '3': None,
+   '7': 'PD_CC1', '6': 'PD_CC2', '4': None, '5': None, '10': 'PD_PG', '0': 'GND'},
+  'MCU_breakout:ESSOP-10_3.9x4.9mm_P1.0mm_EP', LCSC('C42459160'), wired={'1', '8', '10', '0'},
+  fields={'Reference': (-3.81, -13.97, None), 'Value': (3.81, -13.97, None)})
+c = Col(235, 45)
 c.put('JP', 'Connector_Generic:Conn_02x03_Odd_Even', 'PD voltage 9/12/15',
       {'1': 'PD_CFG1', '3': 'PD_CFG1', '5': 'PD_CFG1', '2': 'PD_R9', '4': 'PD_R12', '6': 'PD_R15'},
       FP['HDR2x03'])
-c = Col(250, 40)
+c = Col(270, 45, gap=7)
 R(c, '120k 1%', 'PD_CFG1', 'GND')
 R(c, '7.15k 1%', 'PD_R9', 'GND')
 R(c, '30k 1%', 'PD_R12', 'GND')
 R(c, '105k 1%', 'PD_R15', 'GND')
-R(c, '1k', '+5V', 'PD_LED_A')
-c.put('D', 'Device:LED', 'PD OK (green)', {'2': 'PD_LED_A', '1': 'PD_PG'}, FP['LED0805'], LCSC('C2297'))
-c.put('J', 'Connector_Generic:Conn_01x02', 'VIN out (PD voltage)', {'1': 'VIN_PD', '2': 'GND'}, FP['XH2'])
+A('R', 'Device:R', '1k', (166.37, LEDY), {'1': '+5V', '2': 'PD_LED_A'}, FP['R0603'], rot=270, wired={'1', '2'},
+  fields={'Reference': (0, -2.54, None), 'Value': (0, 2.54, None)})
+A('D', 'Device:LED', 'PD OK (green)', (149.86, LEDY), {'2': 'PD_LED_A', '1': 'PD_PG'}, FP['LED0805'],
+  LCSC('C2297'), wired={'1', '2'}, fields={'Reference': (0, -3.81, None), 'Value': (0, 3.81, None)})
+A('J', 'Connector_Generic:Conn_01x02', 'VIN OUT (PD voltage)', (215.9, RAIL), {'1': 'VIN_PD', '2': 'GND'},
+  FP['XH2'], wired={'1', '2'}, fields={'Reference': (0, -3.81, None), 'Value': (13.97, 1.27, None)})
 
 # ================================================================ BUCKS
 sch.text('REGULATORS: both run from VIN_PD.  EN dividers keep them off below ~6.5 V,\n'
@@ -267,25 +292,67 @@ C(c, '390pF', '+3V3', 'FB_3V3')
 # ================================================================ PD SINK SWITCH
 sch.text('PD sink switch: P-MOSFET Q1, on only after the PD contract (CH224A ~PG low; PG is 32 V-tolerant).\n'
          'Gate at -VIN/2 (100k/100k): -4.5 V at 9 V, -10 V at 20 V.  C18 (gate-drain) slows turn-on to\n'
-         'about 10 V/ms, limiting the charging current into the ~45 uF behind it to well under 1 A.', (300, 200))
-c = Col(320, 215, gap=8)
-c.put('Q', 'MCU_breakout:PMOS_SO8', 'AO4407A',
-      {'1': 'VBUS_FUSED', '2': 'VBUS_FUSED', '3': 'VBUS_FUSED', '4': 'PD_GATE',
-       '5': 'VIN_PD', '6': 'VIN_PD', '7': 'VIN_PD', '8': 'VIN_PD'}, 'Package_SO:SOIC-8_3.9x4.9mm_P1.27mm')
-c = Col(350, 215)
-R(c, '100k', 'VBUS_FUSED', 'PD_GATE')
-R(c, '100k', 'PD_GATE', 'PD_PG')
-C(c, '10nF 50V', 'PD_GATE', 'VIN_PD')
+         'about 10 V/ms, limiting the charging current into the ~45 uF behind it to well under 1 A.', (20, 140))
+A('Q', 'MCU_breakout:PMOS_SO8', 'AO4407A', (170.18, RAIL),
+  {'1': 'VBUS_FUSED', '2': 'VBUS_FUSED', '3': 'VBUS_FUSED', '4': 'PD_GATE',
+   '5': 'VIN_PD', '6': 'VIN_PD', '7': 'VIN_PD', '8': 'VIN_PD'}, 'Package_SO:SOIC-8_3.9x4.9mm_P1.27mm',
+  wired={'1', '2', '3', '4', '5', '6', '7', '8'}, fields={'Reference': (0, -11.43, None), 'Value': (0, -8.89, None)})
+A('R', 'Device:R', '100k', (152.4, RAIL + 7.62), {'1': 'VBUS_FUSED', '2': 'PD_GATE'}, FP['R0603'], wired={'1', '2'},
+  fields=RIGHT('R34', '100k'))
+A('R', 'Device:R', '100k', (152.4, GY + 6.35), {'1': 'PD_GATE', '2': 'PD_PG'}, FP['R0603'], wired={'1', '2'},
+  fields=RIGHT('R35', '100k'))
+A('C', 'Device:C', '10nF 50V', (170.18, GY), {'1': 'PD_GATE', '2': 'VIN_PD'}, FP['C0603'], rot=90, wired={'1', '2'},
+  fields={'Reference': (0, -2.54, None), 'Value': (0, 2.54, None)})
+
+# ---- wires for the drawn power path (see POWER INPUT)
+W, J = sch.wire, sch.junction
+xg, xd, xpg, xt = P('Q1', '4')[0], P('Q1', '7')[0], 146.05, 111.76
+W(P('J1', 'A4'), P('F1', '1'))                                     # VBUS -> fuse
+taps = [83.82, 101.6, xt, 152.4]                                   # TVS, C2, CH224A, R34
+W(*([P('F1', '2')] + [(x, RAIL) for x in taps] + [P('Q1', '3')]))
+for x in taps: J((x, RAIL))
+W((83.82, RAIL), P('D1', '2')); GNDSYM(P('D1', '1'))
+W((101.6, RAIL), P('C2', '1')); GNDSYM(P('C2', '2'))
+y8, y1 = P('U1', '8')[1], P('U1', '1')[1]
+W((xt, RAIL), (xt, y8), P('U1', '8')); W((xt, y8), (xt, y1), P('U1', '1')); J((xt, y8))
+GNDSYM(P('U1', '0'))
+W(P('Q1', '1'), P('Q1', '2'), P('Q1', '3'))                         # source pins
+W((152.4, RAIL), P('R34', '1'))
+W(P('Q1', '5'), P('Q1', '6'), P('Q1', '7'), P('Q1', '8'))           # drain pins
+J(P('Q1', '7')); J(P('Q1', '8'))
+# gate node: R34, Q1 gate, R35, C18
+W(P('R34', '2'), (152.4, GY), P('R35', '1'))
+W((152.4, GY), (xg, GY), P('C18', '1')); W(P('Q1', '4'), (xg, GY)); J((152.4, GY)); J((xg, GY))
+W(P('C18', '2'), (xd, GY), P('Q1', '8'))
+# drain side -> C1, VIN OUT and on to the regulators
+W(P('Q1', '7'), (190.5, RAIL), P('J2', '1')); J((190.5, RAIL))
+W((190.5, RAIL), P('C1', '1')); GNDSYM(P('C1', '2'))
+j2x, j2y = P('J2', '2')
+W((j2x, j2y), (j2x - 2.54, j2y), (j2x - 2.54, j2y + 2.54)); GNDSYM((j2x - 2.54, j2y + 2.54))
+# PG: CH224A pin 10 -> R35 (pulls the gate down) and the PD OK LED
+px, py = P('U1', '10')
+W((px, py), (xpg, py), (xpg, PGY), P('R35', '2'))
+W((xpg, PGY), (xpg, LEDY), P('D2', '1')); J((xpg, PGY))
+W(P('D2', '2'), P('R5', '2'))
+sch.add(ref('#PWR'), 'power:+5V', '+5V', P('R5', '1'), {'1': '+5V'}, wired={'1'}, rot=270,
+        fields={'Value': (3.81, 0, 'left')})
+# net names on the drawn wires
+for net, pt, ang in (('VBUS_PD', (62.23, RAIL), 0), ('VBUS_FUSED', (130.81, RAIL), 0), ('PD_GATE', (153.67, GY), 0),
+                     ('VIN_PD', (179.07, RAIL), 0), ('PD_PG', (xpg, RAIL - 3.81), 90),
+                     ('PD_LED_A', (154.94, LEDY), 0)):
+    sch.label(net, pt, ang)
 
 # ================================================================ SPI CONNECTOR
-sch.text('SPI: buses B3-B6 are SCK, MOSI (RP2350 TX), MISO (RX) and CS, brought with 3.3 V and GND to a\n'
-         'shrouded 2x5 box header at the bottom edge.  A1-A3 are free pins, each on its own header pin\n'
-         '(J41) beside it, for patching in extra chip selects, D/C, reset and the like.', (420, 200))
+sch.text('SPI: buses B3-B5 are SCK, MOSI (RP2350 TX) and MISO (RX), brought with 3.3 V and GND to a\n'
+         'shrouded 2x5 box header at the bottom edge.  CS and A1-A3 are not bussed: each goes to its own\n'
+         'pin of J41 at the left end of the bottom edge, to be jumpered from any GPIO (D/C, reset and the like).\n'
+         'A second SPI device can take SCK/MOSI/MISO off the buses with its CS from another GPIO.', (420, 200))
 c = Col(440, 215, gap=14)
 c.put('J', 'Connector_Generic:Conn_02x05_Odd_Even', 'SPI',
       {'1': '+3V3', '2': 'GND', '3': 'BUS3', '4': 'SPI_A1', '5': 'BUS4', '6': 'SPI_A2',
-       '7': 'BUS5', '8': 'SPI_A3', '9': 'BUS6', '10': 'GND'}, 'Connector_IDC:IDC-Header_2x05_P2.54mm_Vertical')
-c.put('J', 'Connector_Generic:Conn_01x03', 'SPI A1-A3', {'1': 'SPI_A1', '2': 'SPI_A2', '3': 'SPI_A3'}, FP['HDR1x03'])
+       '7': 'BUS5', '8': 'SPI_A3', '9': 'SPI_CS', '10': 'GND'}, 'Connector_IDC:IDC-Header_2x05_P2.54mm_Vertical')
+c.put('J', 'Connector_Generic:Conn_01x04', 'SPI CS, A1-A3',
+      {'1': 'SPI_CS', '2': 'SPI_A1', '3': 'SPI_A2', '4': 'SPI_A3'}, FP['HDR1x03'].replace('1x03', '1x04'))
 
 sch.write(OUT)
 print('wrote', OUT, 'parts:', len(sch.comps))
