@@ -21,7 +21,7 @@ FP = dict(
     TSSOP20='Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm',
     USBC='Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12',
     PTC='MCU_breakout:Fuse_3425_8.6x6.4mm', SMB='Diode_SMD:D_SMB',
-    IND='Inductor_SMD:L_Changjiang_FNR6045S',
+    IND='MCU_breakout:L_SXN_SMNR6045',
     SOCK2x15='Connector_PinSocket_2.54mm:PinSocket_2x15_P2.54mm_Vertical',
     SOCK1x04='Connector_PinSocket_2.54mm:PinSocket_1x04_P2.54mm_Vertical',
     SOCK1x08='Connector_PinSocket_2.54mm:PinSocket_1x08_P2.54mm_Vertical',

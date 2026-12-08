@@ -350,10 +350,11 @@ photos in this project show the board rotated 180°.
    `MCU_breakout:ESSOP-10_3.9x4.9mm_P1.0mm_EP` has its exposed pad at
    2.1 × 3.3 mm, checked against the LCSC/EasyEDA footprint for C42459160
    (WCH's own drawing doesn't dimension it).
-5. **Inductor footprints.** L1 and L2 are SXN SMNR6045 parts (C135302,
-   C135303) on KiCad's Changjiang FNR6045S footprint, the same 6 × 6 mm
-   package. Check the pad size and spacing against the LCSC/EasyEDA footprint
-   before ordering.
+5. **Inductor footprints.** L1 and L2 (SXN SMNR6045, C135302 and C135303)
+   use their own footprint, `MCU_breakout:L_SXN_SMNR6045`, matched to the
+   LCSC/EasyEDA footprint: pads 2.47 × 6.12 mm, centred 2.60 mm either side.
+   (KiCad's Changjiang FNR6045S footprint, used before, had 1.7 × 5.7 mm pads
+   that barely covered the part's terminals.)
 6. **Layout review.** The routing is machine-made. It passes DRC, but it
    hasn't had a human look yet. The S/V/G header courtyards overlap by design,
    since the rows sit 2.54 mm apart.
