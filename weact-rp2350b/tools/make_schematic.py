@@ -2,16 +2,28 @@
 # Generates weact_rp2350b_breakout.kicad_sch for the WeAct RP2350B development
 # breakout board. Written by Claude at Bob Drzyzgula's direction. MIT license.
 #
-# The power section (USB-C PD input, sink switch, both bucks, JP1, SW1) is
-# drawn with wires so it can be followed; everything else is connected by net
-# labels placed on its pins.  Rerun after editing:
+# Five A3 pages: an index (this file) and one sheet per section, each in its
+# own .kicad_sch beside it.  The power section (USB-C PD input, sink switch,
+# both bucks, JP1, SW1) is drawn with wires so it can be followed; everything
+# else is connected by global net labels placed on its pins, so nets cross
+# sheets by name.  Rerun after editing:
 #     python3 tools/make_schematic.py
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from schgen import Schematic, get_symbol, sym_pins, rotate_pins
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'weact_rp2350b_breakout.kicad_sch')
-sch = Schematic('WeAct RP2350B development breakout', 'weact_rp2350b_breakout', paper='A1')
+sch = Schematic('WeAct RP2350B development breakout', 'weact_rp2350b_breakout', paper='A3',
+                credit='Claude, for R. Drzyzgula.  MIT license.')
+# A3 sheets.  Sections are laid out in one coordinate space; each sheet() call
+# gives the offset that moves the section onto its page.
+PWR = ('Power', 'power.kicad_sch')
+WEA = ('WeAct and GPIO headers', 'weact_gpio.kicad_sch')
+LED = ('GPIO LEDs', 'leds.kicad_sch')
+MISC = ('Buttons, buses and pots', 'buttons_buses_pots.kicad_sch')
+WEA_DX, WEA_DY = -309.88, 12.7
+sch.short = 'WeAct RP2350B breakout'
+for sh in (PWR, WEA, LED, MISC): sch.sheet(*sh)          # page order
 
 # ---------------------------------------------------------------- footprints
 FP = dict(
@@ -70,6 +82,7 @@ def FLAG(col, net):
 def LCSC(n): return {'LCSC': n}
 
 # ================================================================ POWER INPUT
+sch.sheet(*PWR)
 sch.text('POWER INPUT: USB-C PD trigger (CH224A, single-resistor mode).  120k on CFG1 requests 20 V;\n'
          'a JP1 jumper adds a resistor in parallel: 7.15k -> 6.8k = 9 V, 30k -> 24k = 12 V, 105k -> 56k = 15 V.\n'
          'No jumper = 20 V.  28 V (210k) is deliberately impossible.  Read at plug-in.\n'
@@ -176,6 +189,7 @@ A('SW', 'Switch:SW_Slide_DPDT', 'POWER: BOARD / WEACT USB', (SWX, SWY),
   wired={'2', '3', '4', '5'}, fields={'Reference': (0, -8.89, None), 'Value': (0, 12.7, None)})
 
 # ================================================================ WEACT SOCKETS
+sch.sheet(*WEA, WEA_DX, WEA_DY)
 sch.text('WeAct RP2350B sockets.  Rows from the WeAct STEP model and the square GND pads;\n'
          'Odd pins on the row nearer the board centre line of each footprint: J3 odd = inner row,\n'
          'J4 odd = outer row (keeps both footprints unmirrored).  Column c counted from the VBUS/GND end.', (330, 22))
@@ -199,7 +213,7 @@ c.put('J', 'Connector_Generic:Conn_01x03', 'Debug (SWCLK GND SWDIO)',
 c.put('J', 'Connector_Generic:Conn_01x04', 'RUN / VREF', {'1': 'RUN', '2': 'ADC_VREF', '3': '+3V3', '4': 'GND'}, FP['HDR1x03'].replace('1x03', '1x04'))
 
 # ================================================================ GPIO BREAKOUT
-sch.text('GPIO breakout: per bank, a signal row (S), a 3V3 row (V) and a GND row (G)', (470, 22))
+sch.text('GPIO breakout: per bank, a signal row (S), a 3V3 row (V) and a GND row (G)', (480, 36.83))
 for bank in range(6):
     c = Col(480 + (bank % 3) * 60, 40 + (bank // 3) * 75, gap=9)
     gp = [f'GP{8 * bank + i}' for i in range(8)]
@@ -207,20 +221,23 @@ for bank in range(6):
     c = Col(480 + (bank % 3) * 60 + 30, 40 + (bank // 3) * 75, gap=9)
     c.put('J', 'Connector_Generic:Conn_01x08', 'V (3V3)', {str(i + 1): '+3V3' for i in range(8)}, FP['HDR1x08'])
     c.put('J', 'Connector_Generic:Conn_01x08', 'G', {str(i + 1): 'GND' for i in range(8)}, FP['HDR1x08'])
-c = Col(480, 215, gap=9)
-for net, n in (('+5V', 1), ('+3V3', 1), ('GND', 2)):
-    for _ in range(n):
-        c.put('J', 'Connector_Generic:Conn_01x10', f'{net} bus', {str(i + 1): net for i in range(10)}, FP['HDR1x10'])
+for k, net in enumerate(('+5V', '+3V3', 'GND', 'GND')):
+    c = Col(482.6 + k * 30.48, 215)
+    c.put('J', 'Connector_Generic:Conn_01x10', f'{net} bus', {str(i + 1): net for i in range(10)}, FP['HDR1x10'])
+sch.sheet(*MISC, -360.68, -330.2)           # board mounting holes go with the OLED dock holes
 for i in range(4):
-    sch.add(ref('H'), 'Mechanical:MountingHole', 'M3', (700 + i * 15, 230), {}, FP['HOLE'])
+    sch.add(ref('H'), 'Mechanical:MountingHole', 'M3 (board)', (670.56 + i * 20.32, 495), {}, FP['HOLE'])
+sch.sheet(*WEA, WEA_DX, WEA_DY)
 
 # ================================================================ LED BANKS
+sch.sheet(*LED, 0, -309.88)
 sch.text('GPIO LEDs: 74LVC541 buffers so the LEDs do not load the pins.  SW2 powers all\n'
          'the LED banks; SW3 powers the GP40-47 (ADC) bank separately.  Unpowered LVC inputs are\n'
          'safe to drive (Ioff).  The LEDs are 1 k from 3.3 V, about 1.3 mA each.', (20, 335))
-c = Col(60, 360)
+c = Col(50.8, 557.53)
 c.put('SW', 'Switch:SW_SPDT', 'LEDs ON/OFF', {'2': '+3V3', '1': 'VCC_LED', '3': None}, FP['SPDT'])
 FLAG(c, 'VCC_LED')
+c = Col(111.76, 557.53)
 c.put('SW', 'Switch:SW_SPDT', 'ADC LEDs ON/OFF', {'2': 'VCC_LED', '1': 'VCC_LED_ADC', '3': None}, FP['SPDT'])
 FLAG(c, 'VCC_LED_ADC')
 # 74LVC541: flow-through pinout, inputs A0-A7 on pins 2-9, outputs Y0-Y7 on 18-11
@@ -230,9 +247,9 @@ FLAG(c, 'VCC_LED_ADC')
 A_PINS = ['9', '8', '7', '6', '5', '4', '3', '2']
 Y_PINS = ['11', '12', '13', '14', '15', '16', '17', '18']
 for bank in range(6):
-    x = 120 + bank * 120
+    x, y = 43.18 + (bank % 3) * 120.65, 360.68 + (bank // 3) * 95.25     # two rows of three
     vcc = 'VCC_LED_ADC' if bank == 5 else 'VCC_LED'
-    c = Col(x, 360, gap=18)
+    c = Col(x, y, gap=18)
     nets = {'20': vcc, '10': 'GND', '1': 'GND', '19': 'GND'}
     for i in range(8):
         n = 8 * bank + i
@@ -240,18 +257,19 @@ for bank in range(6):
         nets[Y_PINS[i]] = f'LEDY{n}'
     c.put('U', '74xx:74LS541', '74LVC541', nets, FP['TSSOP20'])
     C(c, '100nF', vcc)
-    c = Col(x + 45, 360, gap=10)
+    c = Col(x + 45.72, y, gap=10)
     for half in range(2):
         b = 8 * bank + 4 * half
         c.put('RN', 'Device:R_Pack04', '1k x4',      # reversed for the same reason
               {'4': f'LEDY{b}', '3': f'LEDY{b+1}', '2': f'LEDY{b+2}', '1': f'LEDY{b+3}',
                '5': f'LEDA{b}', '6': f'LEDA{b+1}', '7': f'LEDA{b+2}', '8': f'LEDA{b+3}'}, FP['RPACK'])
-    c = Col(x + 80, 360, gap=2.54)
+    c = Col(x + 80.01, y, gap=2.54)
     for i in range(8):
         n = 8 * bank + i
         c.put('D', 'Device:LED', f'GP{n}', {'2': f'LEDA{n}', '1': 'GND'}, FP['LED'])
 
 # ================================================================ PUSHBUTTONS
+sch.sheet(*MISC, 0, -434.34)
 sch.text('PUSHBUTTONS: ten SMD tact switches to GND.  Each goes through 1 k to its header pin, which has\n'
          'a 10 k pull-up to 3.3 V: reads high, about 0.3 V when pressed.  The 1 k limits the current to\n'
          'about 3 mA if the GPIO is accidentally set as an output driving high.  No internal pull is\n'
@@ -265,6 +283,7 @@ c = Col(330, 490)
 c.put('J', 'Connector_Generic:Conn_01x10', 'BUTTONS 1-10', {str(i + 1): f'BTN{i + 1}' for i in range(10)}, FP['HDR1x10'])
 
 # ================================================================ SIGNAL BUSES, OLED DOCKS
+sch.sheet(*MISC, -360.68, -330.2)
 sch.text('SIGNAL BUSES: ten rows of the lower prototyping grid are bussed (B1-B10), each starting at a pin\n'
          'of the bus header at the MCU end; jumper any GPIO onto any bus.  B1 = SDA and B2 = SCL also run\n'
          'to the two OLED docks, with 4.7 k pull-ups to 3.3 V.  The docks are powered from 3.3 V only\n'
@@ -281,20 +300,22 @@ c.put('J', 'Connector_Generic:Conn_01x04', 'OLED 1.3in: VDD GND SCK SDA',
 c.put('J', 'Connector_Generic:Conn_01x04', 'OLED 1.5in: SDA SCL GND VCC',
       {'1': 'BUS1', '2': 'BUS2', '3': 'GND', '4': '+3V3'}, FP['SOCK1x04'])
 for i in range(4):
-    sch.add(ref('H'), 'Mechanical:MountingHole', 'M2.5 (1.3in OLED)', (580 + i * 15, 495), {}, FP['HOLE_M25'])
-    sch.add(ref('H'), 'Mechanical:MountingHole', 'M2 (1.5in OLED)', (580 + i * 15, 515), {}, FP['HOLE_M2'])
+    sch.add(ref('H'), 'Mechanical:MountingHole', 'M2.5 (1.3in OLED)', (579.12 + i * 20.32, 495), {}, FP['HOLE_M25'])
+    sch.add(ref('H'), 'Mechanical:MountingHole', 'M2 (1.5in OLED)', (579.12 + i * 20.32, 515), {}, FP['HOLE_M2'])
 
 # ================================================================ POTENTIOMETERS
+sch.sheet(*MISC, 0, -335.28)
 sch.text('POTENTIOMETERS: six hand-fitted locations, each taking a Bourns PTV09A-1 (9 mm knob pot,\n'
          'linear or audio taper) or a Bourns 3296W (25-turn trimmer).  Nothing else is connected:\n'
          'each pot goes only to its own 3-pin header (end, wiper, end), to be jumpered anywhere.', (20, 545))
 for i in range(6):
-    c = Col(40 + i * 40, 565, gap=12)
+    c = Col(40 + i * 40, 565, gap=17)
     n = i + 1
     c.put('RV', 'Device:R_Potentiometer', 'PTV09A-1 or 3296W', {'1': f'POT{n}_A', '2': f'POT{n}_W', '3': f'POT{n}_B'}, FP['POT'])
     c.put('J', 'Connector_Generic:Conn_01x03', f'POT{n}', {'1': f'POT{n}_A', '2': f'POT{n}_W', '3': f'POT{n}_B'}, FP['HDR1x03'])
 
 # ================================================================ 3.3 V FEEDBACK (AP63201)
+sch.sheet(*PWR)
 sch.text('AP63201 feedback: datasheet values\n'
          'for 3.3 V (62k -> 61.9k, E96, stocked):\n'
          '0.8 V x (1 + 196k/61.9k) = 3.33 V.', (BUCK['3V3'] + 50.8, UY + 22.86))
@@ -374,6 +395,7 @@ for net, pt, ang in (('VBUS_PD', (62.23, RAIL), 0), ('VBUS_FUSED', (113.03, RAIL
     sch.label(net, pt, ang)
 
 # ================================================================ SPI CONNECTOR
+sch.sheet(*WEA, WEA_DX, WEA_DY)
 sch.text('SPI: buses B3-B5 are MISO (RX), MOSI (RP2350 TX) and SCK, brought with 3.3 V and GND to a\n'
          'shrouded 2x5 box header beside the bus header.  CS and A1-A3 are not bussed: each goes to its own\n'
          'pin of J41, to be jumpered from any GPIO (D/C, reset and the like).\n'
@@ -386,6 +408,7 @@ c.put('J', 'Connector_Generic:Conn_01x04', 'SPI CS, A1-A3',
       {'1': 'SPI_CS', '2': 'SPI_A1', '3': 'SPI_A2', '4': 'SPI_A3'}, FP['HDR1x03'].replace('1x03', '1x04'))
 
 # ================================================================ 5 V BACK-FEED BLOCK
+sch.sheet(*PWR)
 sch.text('D51 blocks back-feed: the 5 V rail is also fed from the WeAct USB, and without D51 it would push\n'
          'current back through the AP63205 into VIN_PD (and, with the PD switch on, out to USB-C VBUS,\n'
          'where it could keep the CH224A alive after the adapter is unplugged).  The AP63205 senses\n'
@@ -461,5 +484,8 @@ J((SWX, P('SW1', '3')[1]))
 sx, sy = P('SW1', '5')
 W((sx, sy), (sx + 7.62, sy)); sch.label('WEACT_EN', (sx + 7.62, sy), 0)
 
+sch.text('WeAct RP2350B development breakout: schematic index\n\n'
+         'Nets cross between sheets by name (global labels); power symbols (GND, +5V, +3V3) are global too.\n'
+         'Reference designators are unique across all sheets.', (30.48, 40.64), root=True)
 sch.write(OUT)
 print('wrote', OUT, 'parts:', len(sch.comps))

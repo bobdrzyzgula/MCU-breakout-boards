@@ -1,5 +1,11 @@
 # Minimal KiCad 7 schematic writer: places library symbols and connects
-# pins with net labels (no wires). Written by Claude at Bob's direction.
+# pins with global net labels or drawn wires, over one or more sheets (a root
+# index page plus one sub-sheet per section). Written by Claude at Bob's direction.
+#
+# Every label is a global label, so a net crosses sheets by name and keeps
+# that name (no /sheet/ prefix) in the netlist and on the board.
+# Callers work in one coordinate space; sheet(name, file, dx, dy) picks the
+# sheet that new items go to and the offset that moves them onto it.
 import copy, re, uuid, os
 from sexp import parse, dump, find, find1, Sym
 
@@ -65,14 +71,32 @@ def snap(v, g=1.27):
     return round(round(v / g) * g, 4)
 
 class Schematic:
-    def __init__(self, title, project, paper='A1'):
-        self.title, self.project, self.paper = title, project, paper
+    def __init__(self, title, project, paper='A3', credit=''):
+        self.title, self.project, self.paper, self.credit = title, project, paper, credit
         self.root = U()
-        self.items = []
-        self.libsyms = {}
+        self.sheets = []  # dicts: name, file, uuid, items, libsyms, dx, dy
+        self.root_items = []
         self.comps = []   # (ref, libid, value, pins->net)
         self.texts = []
-        self.pinpos = {}  # ref -> pin number -> (x, y)
+        self.pinpos = {}  # ref -> pin number -> (x, y), in the callers' coordinates
+        self.cur = None
+        self.short = title      # page titles: f'{short}: {sheet name}'
+
+    def sheet(self, name, file, dx=0, dy=0):
+        """Send new items to sheet `name` (created on first use), moved by (dx, dy)."""
+        sh = next((x for x in self.sheets if x['name'] == name), None)
+        if sh is None:
+            sh = dict(name=name, file=file, uuid=U(), items=[], libsyms={})
+            self.sheets.append(sh)
+        sh['dx'], sh['dy'] = snap(dx), snap(dy)
+        self.cur = sh
+
+    @property
+    def items(self): return self.cur['items']
+    @property
+    def libsyms(self): return self.cur['libsyms']
+    def _t(self, x, y):
+        return snap(x + self.cur['dx']), snap(y + self.cur['dy'])
 
     def _effects(self, size=1.27, hide=False, justify=None):
         e = [Sym('effects'), [Sym('font'), [Sym('size'), size, size]]]
@@ -88,7 +112,8 @@ class Schematic:
             self.libsyms[libid] = s
         sym = self.libsyms[libid]
         pins = rotate_pins(sym_pins(sym), rot)
-        x0, y0 = snap(at[0]), snap(at[1])
+        xu, yu = snap(at[0]), snap(at[1])          # callers' coordinates
+        x0, y0 = self._t(xu, yu)                    # on the sheet
         bad = set(nets) - {p['number'] for p in pins}
         if bad: raise ValueError(f'{ref}: unknown pins {bad}')
         node = [Sym('symbol'), [Sym('lib_id'), libid], [Sym('at'), x0, y0, rot], [Sym('unit'), 1],
@@ -116,10 +141,10 @@ class Schematic:
         for p in pins:
             node.append([Sym('pin'), p['number'], [Sym('uuid'), U()]])
         node.append([Sym('instances'), [Sym('project'), self.project,
-                     [Sym('path'), '/' + self.root, [Sym('reference'), ref], [Sym('unit'), 1]]]])
+                     [Sym('path'), '/' + self.root + '/' + self.cur['uuid'], [Sym('reference'), ref], [Sym('unit'), 1]]]])
         self.items.append(node)
         used = {}
-        self.pinpos[ref] = {p['number']: (snap(x0 + p['x']), snap(y0 - p['y'])) for p in pins}
+        self.pinpos[ref] = {p['number']: (snap(xu + p['x']), snap(yu - p['y'])) for p in pins}
         for p in pins:
             px, py = snap(x0 + p['x']), snap(y0 - p['y'])
             if p['number'] in wired: continue
@@ -138,40 +163,61 @@ class Schematic:
             used[(px, py)] = net
             if not ref.startswith('#FLG') or True:
                 la = {0: 180, 180: 0, 90: 270, 270: 90}[int(p['ang']) % 360]
-                just = 'right bottom' if la == 180 else 'left bottom'
-                if la in (90, 270): just = 'left bottom' if la == 90 else 'right bottom'
-                self.items.append([Sym('label'), net, [Sym('at'), px, py, la],
-                                   [Sym('fields_autoplaced')], self._effects(justify=just),
-                                   [Sym('uuid'), U()]])
+                self.items.append(self._glabel(net, px, py, la))
         self.comps.append((ref, libid, value, {p['number']: nets.get(p['number']) for p in pins}, footprint, dict(props or {})))
         return (min(p['x'] for p in pins) if pins else 0, max(p['x'] for p in pins) if pins else 0,
                 min(ys), max(ys))
 
+    def _glabel(self, net, x, y, ang):
+        just = 'right' if ang in (180, 270) else 'left'
+        return [Sym('global_label'), net, [Sym('shape'), Sym('passive')], [Sym('at'), x, y, ang],
+                [Sym('fields_autoplaced')], self._effects(justify=just), [Sym('uuid'), U()],
+                [Sym('property'), 'Intersheetrefs', '${INTERSHEET_REFS}', [Sym('at'), x, y, 0],
+                 self._effects(justify=just, hide=True)]]
+
     def wire(self, *pts):
         """Polyline through the given points (each segment must be horizontal or vertical)."""
+        pts = [self._t(*p) for p in pts]
         for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
-            self.items.append([Sym('wire'), [Sym('pts'), [Sym('xy'), snap(x1), snap(y1)], [Sym('xy'), snap(x2), snap(y2)]],
+            self.items.append([Sym('wire'), [Sym('pts'), [Sym('xy'), x1, y1], [Sym('xy'), x2, y2]],
                                [Sym('stroke'), [Sym('width'), 0], [Sym('type'), Sym('default')]], [Sym('uuid'), U()]])
 
     def junction(self, pt):
-        self.items.append([Sym('junction'), [Sym('at'), snap(pt[0]), snap(pt[1])], [Sym('diameter'), 0],
+        self.items.append([Sym('junction'), [Sym('at'), *self._t(*pt)], [Sym('diameter'), 0],
                            [Sym('color'), 0, 0, 0, 0], [Sym('uuid'), U()]])
 
     def label(self, net, pt, ang=0):
-        just = 'right bottom' if ang == 180 else 'left bottom'
-        self.items.append([Sym('label'), net, [Sym('at'), snap(pt[0]), snap(pt[1]), ang],
-                           [Sym('fields_autoplaced')], self._effects(justify=just), [Sym('uuid'), U()]])
+        self.items.append(self._glabel(net, *self._t(*pt), ang))
 
-    def text(self, s, at, size=2.54):
-        self.items.append([Sym('text'), s, [Sym('at'), snap(at[0]), snap(at[1]), 0],
+    def text(self, s, at, size=2.54, root=False):
+        x, y = (snap(at[0]), snap(at[1])) if root else self._t(*at)
+        (self.root_items if root else self.items).append([Sym('text'), s, [Sym('at'), x, y, 0],
                            self._effects(size=size, justify='left bottom'), [Sym('uuid'), U()]])
 
-    def write(self, path):
+    def _doc(self, uuid_, title, libsyms, items, page):
         doc = [Sym('kicad_sch'), [Sym('version'), 20230121], [Sym('generator'), Sym('eeschema')],
-               [Sym('uuid'), self.root], [Sym('paper'), self.paper],
-               [Sym('title_block'), [Sym('title'), self.title],
-                [Sym('comment'), 1, 'Written by Claude at Bob Drzyzgula\'s direction. MIT license.']],
-               [Sym('lib_symbols')] + list(self.libsyms.values())]
-        doc += self.items
+               [Sym('uuid'), uuid_], [Sym('paper'), self.paper],
+               [Sym('title_block'), [Sym('title'), title], [Sym('rev'), ''], [Sym('comment'), 1, self.credit]],
+               [Sym('lib_symbols')] + list(libsyms.values())]
+        return doc + items
+
+    def write(self, path):
+        """Root index page at `path`; each sheet in its own file beside it."""
+        d = os.path.dirname(os.path.abspath(path))
+        items = list(self.root_items)
+        for k, sh in enumerate(self.sheets):
+            x, y, w, h = 30.48 + (k % 2) * 101.6, 120.65 + (k // 2) * 40.64, 76.2, 25.4
+            items.append([Sym('sheet'), [Sym('at'), x, y], [Sym('size'), w, h], [Sym('fields_autoplaced')],
+                          [Sym('stroke'), [Sym('width'), 0.1524], [Sym('type'), Sym('solid')]],
+                          [Sym('fill'), [Sym('color'), 0, 0, 0, 0.0]], [Sym('uuid'), sh['uuid']],
+                          [Sym('property'), 'Sheetname', sh['name'], [Sym('at'), x, y - 0.7112, 0],
+                           self._effects(size=2.54, justify='left bottom')],
+                          [Sym('property'), 'Sheetfile', sh['file'], [Sym('at'), x, y + h + 0.5926, 0],
+                           self._effects(justify='left top')],
+                          [Sym('instances'), [Sym('project'), self.project,
+                           [Sym('path'), '/' + self.root, [Sym('page'), str(k + 2)]]]]])
+            doc = self._doc(sh['uuid'], f"{self.short}: {sh['name']}", sh['libsyms'], sh['items'], k + 2)
+            open(os.path.join(d, sh['file']), 'w').write(dump(doc) + '\n')
+        doc = self._doc(self.root, self.title, {}, items, 1)
         doc.append([Sym('sheet_instances'), [Sym('path'), '/', [Sym('page'), '1']]])
         open(path, 'w').write(dump(doc) + '\n')

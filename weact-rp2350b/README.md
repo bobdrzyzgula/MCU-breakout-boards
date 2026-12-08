@@ -11,8 +11,9 @@ The schematic is in [weact_rp2350b_breakout.pdf](weact_rp2350b_breakout.pdf).
 
 | File | What it is |
 |---|---|
-| `weact_rp2350b_breakout.kicad_sch` | Schematic (KiCad 7 format; KiCad 8/9 open it) |
-| `weact_rp2350b_breakout.pdf` | The schematic as a PDF |
+| `weact_rp2350b_breakout.kicad_sch` | Schematic (KiCad 7 format; KiCad 8/9 open it): the index page, which opens the four sheets below |
+| `power.kicad_sch`, `weact_gpio.kicad_sch`, `leds.kicad_sch`, `buttons_buses_pots.kicad_sch` | The schematic's sheets: power; WeAct sockets and GPIO headers; GPIO LEDs; buttons, buses and pots |
+| `weact_rp2350b_breakout.pdf` | The schematic as a PDF (five A3 pages) |
 | `MCU_breakout.kicad_sym` | Project symbol library (CH224A) |
 | `tools/make_schematic.py` | Generates the schematic. The netlist is defined there. |
 | `tools/check_netlist.py` | Checks KiCad's exported netlist against what the generator intended |
@@ -50,8 +51,9 @@ python3 tools/center_on_sheet.py
 Hand edits to the board would be lost by a rebuild, so once the layout is
 accepted, the board file becomes the master and these scripts are retired.
 
-The schematic is generated, so most connections are net labels on pins rather
-than drawn wires. The exception is the power section, which is drawn with
+The schematic is generated, on A3 sheets: an index page and one sheet per
+section. Most connections are global net labels on pins rather than drawn
+wires, so a net crosses sheets by name and keeps that name on the board. The exception is the power section, which is drawn with
 wires so its logic can be followed: USB-C through the fuse and the PD sink
 switch to VIN_PD (with the CH224A's PG line and the PD OK LED), the JP1
 voltage-select resistors, both bucks with D51 and the 3.3 V feedback divider,
