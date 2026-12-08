@@ -2,8 +2,9 @@
 # Generates weact_rp2350b_breakout.kicad_sch for the WeAct RP2350B development
 # breakout board. Written by Claude at Bob Drzyzgula's direction. MIT license.
 #
-# Every part is connected by net labels placed on its pins, so the netlist is
-# defined entirely by the tables below. Rerun after editing:
+# The power section (USB-C PD input, sink switch, both bucks, JP1, SW1) is
+# drawn with wires so it can be followed; everything else is connected by net
+# labels placed on its pins.  Rerun after editing:
 #     python3 tools/make_schematic.py
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -75,7 +76,7 @@ sch.text('POWER INPUT: USB-C PD trigger (CH224A, single-resistor mode).  120k on
          'Before the PD contract only C2 (1 uF) is on VBUS (USB-C allows 10 uF): Q2/Q1 connect VIN_PD, with the\n'
          'regulators, their capacitors and VIN OUT, only when the CH224A pulls PG low.', (20, 40))
 # The power path (USB-C -> fuse -> sink switch -> VIN_PD) is drawn with wires
-# so the PD logic can be followed; the rest of the sheet uses net labels.
+# so the PD logic can be followed.
 # Parts are created in the same order as before so reference numbers hold;
 # the wires are added in the PD SINK SWITCH section, once Q1 exists.
 def A(prefix, libid, value, at, nets, fp='', props=None, rot=0, wired=(), fields=None):
@@ -105,7 +106,7 @@ A('D', 'Device:D_TVS', 'SMBJ22CA', (83.82, RAIL + 10.16), {'1': 'GND', '2': 'VBU
   wired={'1', '2'}, fields=RIGHT('D1', 'SMBJ22CA', 3.81))
 A('C', 'Device:C', '10uF 50V', (210.82, RAIL + 10.16), {'1': 'VIN_PD', '2': 'GND'}, FP['C1206'], wired={'1', '2'},
   fields=RIGHT('C1', '10uF 50V'))
-c = Col(300, 45)
+c = Col(325, 45)
 FLAG(c, 'VBUS_PD'); FLAG(c, 'VBUS_FUSED'); FLAG(c, 'VIN_PD'); FLAG(c, 'GND')
 A('C', 'Device:C', '1uF 50V', (101.6, RAIL + 10.16), {'1': 'VBUS_FUSED', '2': 'GND'}, FP['C0805'], wired={'1', '2'},
   fields=RIGHT('C2', '1uF 50V'))
@@ -114,15 +115,16 @@ A('U', 'MCU_breakout:CH224A', 'CH224A', (127.0, RAIL - 22.86),
    '7': 'PD_CC1', '6': 'PD_CC2', '4': None, '5': None, '10': 'PD_PG', '0': 'GND'},
   'MCU_breakout:ESSOP-10_3.9x4.9mm_P1.0mm_EP', LCSC('C42459160'), wired={'1', '8', '10', '0'},
   fields={'Reference': (-3.81, -13.97, None), 'Value': (3.81, -13.97, None)})
-c = Col(235, 45)
-c.put('JP', 'Connector_Generic:Conn_02x03_Odd_Even', 'PD voltage 9/12/15',
-      {'1': 'PD_CFG1', '3': 'PD_CFG1', '5': 'PD_CFG1', '2': 'PD_R9', '4': 'PD_R12', '6': 'PD_R15'},
-      FP['HDR2x03'])
-c = Col(270, 45, gap=7)
-R(c, '120k 1%', 'PD_CFG1', 'GND')
-R(c, '7.15k 1%', 'PD_R9', 'GND')
-R(c, '30k 1%', 'PD_R12', 'GND')
-R(c, '105k 1%', 'PD_R15', 'GND')
+JPX, JPY = 264.16, 101.6       # JP1 and its CFG resistors (wired)
+A('JP', 'Connector_Generic:Conn_02x03_Odd_Even', 'PD voltage 9/12/15', (JPX, JPY),
+  {'1': 'PD_CFG1', '3': 'PD_CFG1', '5': 'PD_CFG1', '2': 'PD_R9', '4': 'PD_R12', '6': 'PD_R15'},
+  FP['HDR2x03'], wired={'1', '2', '3', '4', '5', '6'},
+  fields={'Reference': (1.27, -8.89, None), 'Value': (1.27, -6.35, None)})
+CFGX = (JPX - 15.24, JPX + 12.7, JPX + 25.4, JPX + 38.1)     # R1 (120k) left; R2-R4 right
+for x, v, n in zip(CFGX, ('120k 1%', '7.15k 1%', '30k 1%', '105k 1%'), ('PD_CFG1', 'PD_R9', 'PD_R12', 'PD_R15')):
+    rr = f"R{refc.get('R', 0) + 1}"
+    A('R', 'Device:R', v, (x, JPY + (6.35 if n == 'PD_CFG1' else 11.43)), {'1': n, '2': 'GND'}, FP['R0603'],
+      wired={'1', '2'}, fields=RIGHT(rr, v))
 A('R', 'Device:R', '1k', (160.02, LEDY), {'1': '+5V', '2': 'PD_LED_A'}, FP['R0603'], rot=270, wired={'1', '2'},
   fields={'Reference': (0, -2.54, None), 'Value': (0, 2.54, None)})
 A('D', 'Device:LED', 'PD OK (green)', (143.51, LEDY), {'2': 'PD_LED_A', '1': 'PD_PG'}, FP['LED0805'],
@@ -136,32 +138,42 @@ sch.text('REGULATORS: both run from VIN_PD.  EN dividers keep them off below ~6.
 # 3.3 V: the adjustable AP63201 (same family, but 500 kHz, forced PWM) with a
 # feedback divider and a 6.8 uH inductor, as Diodes recommends for 3.3 V at
 # 500 kHz, because the fixed AP63203 was out of stock everywhere (Dec 2026).
-for name, part, out, lc, colx in (('5V', 'AP63205WU', '+5V', 'C2071056', 40),
-                                  ('3V3', 'AP63201WU', '+3V3', 'C2071044', 150)):
-    c = Col(colx, 165)
-    C(c, '10uF 50V', 'VIN_PD', fp=FP['C1206'])
-    R(c, '100k', 'VIN_PD', f'EN_{name}')
-    R(c, '22k', f'EN_{name}', 'GND')
-    c = Col(colx + 50, 165)
-    c.put('U', f'Regulator_Switching:{part}', part,
-          {'3': 'VIN_PD', '2': f'EN_{name}', '4': 'GND', '5': f'SW_{name}', '6': f'BST_{name}',
-           '1': 'FB_3V3' if name == '3V3' else out},
-          FP['TSOT6'], LCSC(lc))
-    C(c, '100nF', f'BST_{name}', f'SW_{name}')
-    c.put('L', 'Device:L', '4.7uH 3.3A (Isat 5A)' if name == '5V' else '6.8uH 3A (Isat 3.9A)',
-          {'1': f'SW_{name}', '2': '5V_BUCK' if name == '5V' else out}, FP['IND'])
-    c = Col(colx + 90, 165)
-    C(c, '22uF 25V', out, fp=FP['C1206'])
-    C(c, '22uF 25V', out, fp=FP['C1206'])
-    FLAG(c, out)
+# Both bucks are drawn with wires.  (UX, UY) is the regulator; its rail runs
+# along UY - 12.7 from the inductor to the output capacitors.
+UY = 185.42
+BUCK = {'5V': 60.96, '3V3': 195.58}
+def nxt(prefix): return f"{prefix}{refc.get(prefix, 0) + 1}"
+def VPART(prefix, libid, v, at, nets, fp, props=None):
+    return A(prefix, libid, v, at, nets, fp, props, wired=set(nets), fields=RIGHT(nxt(prefix), v))
+CAPX = {'5V': (58.42, 73.66), '3V3': (66.04, 81.28)}       # output caps, from UX
+for name, part, out, lc in (('5V', 'AP63205WU', '+5V', 'C2071056'), ('3V3', 'AP63201WU', '+3V3', 'C2071044')):
+    UX = BUCK[name]
+    VPART('C', 'Device:C', '10uF 50V', (UX - 33.02, UY + 1.27), {'1': 'VIN_PD', '2': 'GND'}, FP['C1206'])
+    VPART('R', 'Device:R', '100k', (UX - 20.32, UY + 1.27), {'1': 'VIN_PD', '2': f'EN_{name}'}, FP['R0603'])
+    VPART('R', 'Device:R', '22k', (UX - 20.32, UY + 11.43), {'1': f'EN_{name}', '2': 'GND'}, FP['R0603'])
+    A('U', f'Regulator_Switching:{part}', part, (UX, UY),
+      {'3': 'VIN_PD', '2': f'EN_{name}', '4': 'GND', '5': f'SW_{name}', '6': f'BST_{name}',
+       '1': 'FB_3V3' if name == '3V3' else out},
+      FP['TSOT6'], LCSC(lc), wired={'1', '2', '3', '4', '5', '6'},
+      fields={'Reference': (0, -10.16, None), 'Value': (0, -7.62, None)})
+    A('C', 'Device:C', '100nF', (UX + 17.78, UY - 5.08), {'1': f'BST_{name}', '2': f'SW_{name}'}, FP['C0603'],
+      rot=180, wired={'1', '2'}, fields=RIGHT(nxt('C'), '100nF'))
+    lv = '4.7uH 3.3A (Isat 5A)' if name == '5V' else '6.8uH 3A (Isat 3.9A)'
+    A('L', 'Device:L', lv, (UX + 27.94, UY - 12.7), {'1': f'SW_{name}', '2': '5V_BUCK' if name == '5V' else out},
+      FP['IND'], rot=90, wired={'1', '2'}, fields=ABOVE)
+    for cx in CAPX[name]:
+        VPART('C', 'Device:C', '22uF 25V', (UX + cx, UY - 8.89), {'1': out, '2': 'GND'}, FP['C1206'])
+    sch.add(ref('#FLG'), 'power:PWR_FLAG', 'PWR_FLAG', (UX + CAPX[name][1] + 7.62, UY - 12.7), {'1': out},
+            wired={'1'})
 
 # ================================================================ POWER MODE
 sch.text('POWER switch SW1.  BOARD: AP63201 on, WeAct LDO off (EN low).\n'
          'WEACT USB: AP63201 off, WeAct LDO on, MCU + 3V3 rail run from the WeAct USB-C.\n'
-         'The 5 V rail is fed by the WeAct USB through its reverse-blocking switch (U2 on the WeAct).', (20, 262))
-c = Col(60, 280)
-c.put('SW', 'Switch:SW_Slide_DPDT', 'POWER: BOARD / WEACT USB',
-      {'1': None, '2': 'EN_3V3', '3': 'GND', '4': 'GND', '5': 'WEACT_EN', '6': None}, FP['DPDT'])
+         'The 5 V rail is fed by the WeAct USB through its reverse-blocking switch (U2 on the WeAct).', (20, 264))
+SWX, SWY = BUCK['3V3'] - 7.62, UY + 25.4    # under the AP63201, wired to its EN node
+A('SW', 'Switch:SW_Slide_DPDT', 'POWER: BOARD / WEACT USB', (SWX, SWY),
+  {'1': None, '2': 'EN_3V3', '3': 'GND', '4': 'GND', '5': 'WEACT_EN', '6': None}, FP['DPDT'],
+  wired={'2', '3', '4', '5'}, fields={'Reference': (0, -8.89, None), 'Value': (0, 12.7, None)})
 
 # ================================================================ WEACT SOCKETS
 sch.text('WeAct RP2350B sockets.  Rows from the WeAct STEP model and the square GND pads;\n'
@@ -285,11 +297,11 @@ for i in range(6):
 # ================================================================ 3.3 V FEEDBACK (AP63201)
 sch.text('AP63201 feedback: datasheet values\n'
          'for 3.3 V (62k -> 61.9k, E96, stocked):\n'
-         '0.8 V x (1 + 196k/61.9k) = 3.33 V.', (247, 203))
-c = Col(250, 210)
-R(c, '196k 1%', '+3V3', 'FB_3V3')
-R(c, '61.9k 1%', 'FB_3V3', 'GND')
-C(c, '100pF', '+3V3', 'FB_3V3')
+         '0.8 V x (1 + 196k/61.9k) = 3.33 V.', (BUCK['3V3'] + 50.8, UY + 22.86))
+FBX = BUCK['3V3'] + 35.56
+VPART('R', 'Device:R', '196k 1%', (FBX, UY - 6.35), {'1': '+3V3', '2': 'FB_3V3'}, FP['R0603'])
+VPART('R', 'Device:R', '61.9k 1%', (FBX, UY + 8.89), {'1': 'FB_3V3', '2': 'GND'}, FP['R0603'])
+VPART('C', 'Device:C', '100pF', (FBX + 15.24, UY - 6.35), {'1': '+3V3', '2': 'FB_3V3'}, FP['C0603'])
 
 # ================================================================ PD SINK SWITCH
 sch.text('PD sink switch: back-to-back P-MOSFETs Q2 + Q1 (common source PD_SRC), on only after the PD contract (CH224A ~PG low,\n'
@@ -378,8 +390,76 @@ sch.text('D51 blocks back-feed: the 5 V rail is also fed from the WeAct USB, and
          'current back through the AP63205 into VIN_PD (and, with the PD switch on, out to USB-C VBUS,\n'
          'where it could keep the CH224A alive after the adapter is unplugged).  The AP63205 senses\n'
          'its output (FB) after D51, so the rail stays at 5.0 V.', (20, 241))
-c = Col(120, 213)
-c.put('D', 'Device:D_Schottky', 'SS54 (5 A 40 V)', {'1': '+5V', '2': '5V_BUCK'}, 'Diode_SMD:D_SMC')
+A('D', 'Device:D_Schottky', 'SS54 (5 A 40 V)', (BUCK['5V'] + 45.72, UY - 12.7), {'1': '+5V', '2': '5V_BUCK'},
+  'Diode_SMD:D_SMC', rot=180, wired={'1', '2'}, fields={'Reference': (0, 2.54, None), 'Value': (0, 5.08, None)})
+
+# ---- wires: JP1 + CFG resistors
+jx1, jy1 = P('JP1', '1'); jx5, jy5 = P('JP1', '5')
+W((jx1, jy1), P('JP1', '3'), (jx5, jy5)); J(P('JP1', '3'))
+bx = CFGX[0]
+W((bx - 7.62, JPY), (bx, JPY), P('JP1', '3')); J((bx, JPY))
+W((bx, JPY), P('R1', '1')); GNDSYM(P('R1', '2'))
+sch.label('PD_CFG1', (bx - 7.62, JPY), 180)
+for pin, rr in (('2', 'R2'), ('4', 'R3'), ('6', 'R4')):
+    px, py = P('JP1', pin); rx, ry = P(rr, '1')
+    W((px, py), (rx, py), (rx, ry)); GNDSYM(P(rr, '2'))
+    sch.label({'R2': 'PD_R9', 'R3': 'PD_R12', 'R4': 'PD_R15'}[rr], (rx, py), 0)
+
+# ---- wires: bucks
+for name in ('5V', '3V3'):
+    UX = BUCK[name]
+    U = 'U2' if name == '5V' else 'U3'
+    cin, ren, rlo, cb, L = (('C3', 'R6', 'R7', 'C4', 'L1') if name == '5V' else ('C7', 'R8', 'R9', 'C8', 'L2'))
+    vy = P(U, '3')[1]
+    W((UX - 40.64, vy), (UX - 33.02, vy), (UX - 20.32, vy), P(U, '3')); J((UX - 33.02, vy)); J((UX - 20.32, vy))
+    sch.label('VIN_PD', (UX - 40.64, vy), 180)
+    W((UX - 33.02, vy), P(cin, '1')); GNDSYM(P(cin, '2'))
+    W((UX - 20.32, vy), P(ren, '1'))
+    ey = UY + 6.35                                     # EN node between the divider resistors
+    W(P(ren, '2'), (UX - 20.32, ey), P(rlo, '1')); J((UX - 20.32, ey))
+    W((UX - 20.32, ey), (UX - 12.7, ey), (UX - 12.7, P(U, '2')[1]), P(U, '2'))
+    sch.label(f'EN_{name}', (UX - 19.05, ey), 0)
+    GNDSYM(P(rlo, '2')); GNDSYM(P(U, '4'))
+    # SW node and bootstrap cap
+    ry = UY - 12.7
+    W(P(U, '5'), (UX + 12.7, P(U, '5')[1]), (UX + 12.7, ry), (UX + 17.78, ry), P(L, '1')); J((UX + 17.78, ry))
+    W((UX + 17.78, ry), P(cb, '2'))
+    W(P(U, '6'), (UX + 17.78, P(U, '6')[1]), P(cb, '1'))
+    sch.label(f'BST_{name}', (UX + 12.7, P(U, '6')[1]), 0)
+    sch.label(f'SW_{name}', (UX + 19.05, ry), 0)
+    caps = ('C5', 'C6') if name == '5V' else ('C9', 'C10')
+    flag = '#FLG5' if name == '5V' else '#FLG6'
+    out = '+5V' if name == '5V' else '+3V3'
+    if name == '5V':
+        # inductor -> D51 -> +5 V rail; FB senses the rail after D51
+        W(P('L1', '2'), P('D51', '2')); sch.label('5V_BUCK', (UX + 32.385, ry), 0)
+        fbx = UX + 53.34
+        W(P('D51', '1'), (fbx, ry))
+        W(P(U, '1'), (fbx, P(U, '1')[1]), (fbx, ry)); J((fbx, ry))
+        rail = [fbx]
+    else:
+        # inductor -> +3V3 rail; R32/C17 to the FB node, R33 to GND
+        W(P(U, '1'), (FBX, P(U, '1')[1])); J((FBX, P(U, '1')[1]))
+        W(P('R32', '2'), (FBX, P(U, '1')[1]), P('R33', '1')); GNDSYM(P('R33', '2'))
+        W(P('C17', '2'), P('R32', '2')); J(P('R32', '2'))
+        W(P('L2', '2'), (FBX, ry)); J((FBX, ry))
+        W((FBX, ry), P('R32', '1')); W((FBX + 15.24, ry), P('C17', '1'))
+        sch.label('FB_3V3', (FBX - 6.35, P(U, '1')[1]), 0)
+        rail = [FBX, FBX + 15.24]
+        J((FBX + 15.24, ry))
+    xs = [UX + cx for cx in CAPX[name]]
+    W(*[(x, ry) for x in rail + xs], P(flag, '1'))
+    for x, cc in zip(xs, caps):
+        J((x, ry)); GNDSYM(P(cc, '2'))
+    sch.add(ref('#PWR'), f'power:{out}', out, P(flag, '1'), {'1': out}, wired={'1'}, rot=270,
+            fields={'Value': (3.81, 0, 'left')})
+# SW1: EN_3V3 tap, GND, WEACT_EN
+UX = BUCK['3V3']
+W((UX - 12.7, UY + 6.35), P('SW1', '2')); J((UX - 12.7, UY + 6.35))
+W(P('SW1', '3'), (SWX, P('SW1', '3')[1]), P('SW1', '4')); GNDSYM((SWX, P('SW1', '3')[1]))
+J((SWX, P('SW1', '3')[1]))
+sx, sy = P('SW1', '5')
+W((sx, sy), (sx + 7.62, sy)); sch.label('WEACT_EN', (sx + 7.62, sy), 0)
 
 sch.write(OUT)
 print('wrote', OUT, 'parts:', len(sch.comps))

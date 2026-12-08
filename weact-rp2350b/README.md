@@ -49,9 +49,11 @@ Hand edits to the board would be lost by a rebuild, so once the layout is
 accepted, the board file becomes the master and these scripts are retired.
 
 The schematic is generated, so most connections are net labels on pins rather
-than drawn wires. The exception is the power path, USB-C through the fuse and
-the PD sink switch to VIN_PD (with the CH224A's PG line and the PD OK LED),
-which is drawn with wires so its logic can be followed. To regenerate and
+than drawn wires. The exception is the power section, which is drawn with
+wires so its logic can be followed: USB-C through the fuse and the PD sink
+switch to VIN_PD (with the CH224A's PG line and the PD OK LED), the JP1
+voltage-select resistors, both bucks with D51 and the 3.3 V feedback divider,
+and the POWER switch SW1. To regenerate and
 check it:
 
 ```sh
