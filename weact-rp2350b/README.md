@@ -428,8 +428,9 @@ edges a little differently everywhere, and it fills a 0.17 mm² notch inside
 the thermal relief of each pushbutton's GND pad that KiCad 7 leaves open. On
 the top layer that joins one GND area near the buttons to the main GND pour;
 in the KiCad 7 fill it connects through vias instead. Same net, so nothing
-changes electrically, but the KiCad 7 export is the one checked against DRC and
-the one to send.
+changes electrically. KiCad 10's DRC gives the same result as KiCad 7's (only
+the 40 expected S/V/G courtyard overlaps). The KiCad 7 export is the one
+checked file by file above and the one to send.
 
 ## Safety
 
