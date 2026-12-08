@@ -93,13 +93,27 @@ for num, lab in (('1', 'RUN (reset)'), ('2', 'ADC VREF'), ('3', '3V3'), ('4', 'G
 hide_ref('J6', 'J7')
 
 # ---- J40 (SPI box header) and J41 (its CS and A1-A3 patch pins), bottom edge
-x1, y1 = pad('J40', '1')                        # J40 stands vertically, pin 1 at the bottom
-xl, yl = pad('J41', '4')
-text('J40 SPI (pin 1 bottom right)  1:3V3  3:SCK  5:MOSI  7:MISO  9:CS', xl + 3.0, yl - 3.6, just=1)
-text('2:GND  4:A1  6:A2  8:A3  10:GND', xl + 3.0, yl - 1.6, just=1)
+# J40 stands vertically, pin 1 at the bottom right.  Its signal names sit
+# between it and the board edge in two columns laid out like the pins
+# (left column = even pins, right column = odd), so nobody has to count.
+J40 = {'1': '3V3', '3': 'SCK', '5': 'MOSI', '7': 'MISO', '9': 'CS',
+       '2': 'GND', '4': 'A1', '6': 'A2', '8': 'A3', '10': 'GND'}
+for num, lab in J40.items():
+    x, y = pad('J40', num)
+    text(lab, 7.4 if int(num) % 2 else 3.9, y, just=-1)
+_, ytop = pad('J40', '9')
+text('SPI', 4.0, ytop - 2.3, size=1.0)
 for num, lab in (('1', 'CS'), ('2', 'A1'), ('3', 'A2'), ('4', 'A3')):
     x, y = pad('J41', num); text(lab, x, y - 2.1)
 hide_ref('J40', 'J41')
+
+# ---- RN1-RN12 (LED-buffer resistor packs): their references won't fit beside
+# the fan-out, so each gets a label just outside its end
+for fp in F.values():
+    r = fp.GetReference()
+    if r.startswith('RN'):
+        x, y = TOMM(fp.GetPosition().x), TOMM(fp.GetPosition().y)
+        text(r, x - 2.2, y, just=-1)
 
 pcbnew.SaveBoard(PCB, b)
 print('silk labels added')

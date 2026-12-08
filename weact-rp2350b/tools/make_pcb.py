@@ -247,7 +247,7 @@ for a, b2 in (((MX, MY), (mx2, MY)), ((mx2, MY), (mx2, my2)), ((mx2, my2), (MX, 
 silk('WeAct RP2350B', MX + 18, MY + 18, 0, 1.2)
 silk('USB-C this side', MX + 6.5, MY + 13, 90, 0.9)
 silk('WeAct RP2350B breakout', 56.0, 65.0, 0, 1.2)
-silk('Claude, for B. Drzyzgula  MIT', 56.0, 68.0, 0, 0.9)
+silk('Claude, for R. Drzyzgula   MIT', 56.0, 68.0, 0, 0.9)
 # buttons: numbers beside each switch, and on the header
 for i in range(10):
     silk(str(i + 1), 68.55, BY0 + BP * i, 90, 0.8)
