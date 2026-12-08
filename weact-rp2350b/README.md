@@ -351,9 +351,9 @@ photos in this project show the board rotated 180°.
 2. **Back-feed from the WeAct's USB:** fixed. The 5 V rail used to leak back
    through the AP63205's internal high-side diode, putting about 4.4 V on VIN
    and VIN OUT whenever the WeAct's USB was plugged in; D51 now blocks it.
-3. **Parts.** LCSC numbers are filled in for the USB-C connector and the three
-   ICs. The passives, LEDs, buffers, fuse, TVS and inductors will be picked from
-   JLCPCB's basic-parts library at the BOM stage.
+3. **Parts.** Every line of `bom_jlcpcb.csv` has an LCSC number. Check stock
+   when quoting; R33 has already had to change once (to C23091) when its first
+   choice sold out.
 4. **CH224A footprint.** The ESSOP-10 footprint
    `MCU_breakout:ESSOP-10_3.9x4.9mm_P1.0mm_EP` has its exposed pad at
    2.1 × 3.3 mm, checked against the LCSC/EasyEDA footprint for C42459160
@@ -364,14 +364,63 @@ photos in this project show the board rotated 180°.
    (KiCad's Changjiang FNR6045S footprint, used before, had 1.7 × 5.7 mm pads
    that barely covered the part's terminals.)
 6. **Layout review.** The routing is machine-made and passes DRC. Bob has
-   reviewed the layout; a final silkscreen pass is still to do. The S/V/G
-   header courtyards overlap by design, since the rows sit 2.54 mm apart.
+   reviewed the layout and the silkscreen. The S/V/G header courtyards overlap
+   by design, since the rows sit 2.54 mm apart.
 7. **OLED dock dimensions.** The module outlines, hole spacing and header
    position come from the sellers' drawings and photos: the 1.5" from a
    dimensioned drawing, the 1.3" from its stated 35.4 × 33.5 mm size and the
    usual 2.5 mm hole inset, with the header assumed centred, 1.6 mm from the top
    edge. Measure a real module of each kind (header pin 1 to the nearest
    mounting hole) before ordering.
+
+## Fabrication files
+
+Gerbers, drill files and the placement (CPL) file are exported from KiCad 7
+with JLCPCB's Fabrication Toolkit plug-in. Upload these three to JLCPCB:
+
+- the Gerber zip;
+- `*_positions.csv`, the placement file;
+- `bom_jlcpcb.csv` from this folder, the SMD-only BOM with LCSC numbers. (The
+  plug-in's own BOM has no LCSC numbers and lists the hand-soldered parts.)
+
+The board's drill/place origin is its top-left corner, so every export reads
+0-200 mm even though the board sits centred on an A3 sheet. Through-hole parts
+appear in the placement file too; JLCPCB ignores anything not in the BOM.
+
+### Checks made on the RC1 export (8 December 2026)
+
+The plug-in's KiCad 7.0.7 export was compared with files exported from the
+board in this repository:
+
+- **Gerbers, rendered layer by layer.** Soldermask, paste, board outline and
+  non-plated holes match exactly. The silkscreen matches exactly once the
+  plug-in's knockouts are set aside: it clears silk off every pad (the "subtract
+  soldermask" option, a clear-polarity section in the silk file), and no silk
+  lands on a pad either way. Copper differs only by pixel rounding along
+  diagonal zone edges between KiCad 7.0.7 and 7.0.11.
+- **Drill files.** 2,696 plated and 14 non-plated holes in both, hole for hole.
+  The plug-in writes the USB-C shield slots as routed moves (G00/M15) rather than
+  G85 slots; JLCPCB accepts either.
+- **Placement file against the board and the BOM.** All 142 BOM designators are
+  in the placement file, every position matches the board to 0.01 mm, every SMD
+  part on the board is in the BOM, and every BOM line has an LCSC number.
+- **Rotation corrections.** The plug-in adds JLCPCB's usual offsets to four
+  footprints: the resistor packs (+90°), Q1/Q2 (+270°), U2/U3 (+180°) and the
+  74LVC541s (+270°). Only JLCPCB's placement preview can confirm them. Before
+  confirming the order, check there: the pin 1 dot on U1 (no correction), U2/U3,
+  U4-U9 and Q1/Q2; the cathode end of D2, D51 and the 48 GPIO LEDs; and that J1
+  sits squarely on its pads. Fix anything wrong in JLCPCB's placement editor.
+
+The same board exported from KiCad 10.0.8 was also compared, out of curiosity.
+The placement file, BOM, designator list and IPC-D-356 netlist hold the same
+data (the netlist differs only in formatting and two header lines), and
+everything but copper matches exactly. KiCad 10's zone filler rounds zone
+edges a little differently everywhere, and it fills a 0.17 mm² notch inside
+the thermal relief of each pushbutton's GND pad that KiCad 7 leaves open. On
+the top layer that joins one GND area near the buttons to the main GND pour;
+in the KiCad 7 fill it connects through vias instead. Same net, so nothing
+changes electrically, but the KiCad 7 export is the one checked against DRC and
+the one to send.
 
 ## Safety
 
