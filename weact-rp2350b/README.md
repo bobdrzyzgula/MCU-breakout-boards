@@ -165,10 +165,8 @@ sockets, switches and JST connector are hand-soldered).
     later step up to the contract voltage about 0.7 V; the AO4407A needs at
     least 1.7 V to start turning on.
   - **Both directions blocked:** each MOSFET has a built-in diode, and back to
-    back they face opposite ways. The 5 V rail can be fed from the WeAct's USB
-    (see the POWER switch below), and without the second MOSFET that voltage
-    would leak back out to the USB-C connector, where a charger that checks
-    for 0 V before switching on might refuse to start.
+    back they face opposite ways, so nothing on the board side can reach the
+    USB-C connector while the switch is off.
   - If the adapter can't supply the voltage JP1 asks for, the board stays off,
     so pick a voltage the adapter offers. The PD OK LED tells you the contract
     was made.
@@ -179,7 +177,16 @@ sockets, switches and JST connector are hand-soldered).
   2026. The AP63201 is the adjustable member of the same family; it switches at
   500 kHz instead of 1.1 MHz, so its inductor is 6.8 µH instead of 4.7 µH. Both inductors are 6 × 6 mm
   parts rated above the regulators' 3.1 A maximum current limit (4.7 µH:
-  saturates at 4.97 A; 6.8 µH: 3.9 A), so a short circuit can't saturate them. Divider resistors on their EN pins keep them off below
+  saturates at 4.97 A; 6.8 µH: 3.9 A), so a short circuit can't saturate them.
+  The AP63205 feeds the 5 V rail through a Schottky diode (D51, SS54), and
+  senses its output after the diode, so the rail is still 5.0 V. The 5 V rail is
+  also fed from the WeAct's USB (see the POWER switch below); the diode stops
+  that from leaking back through the AP63205 into VIN, VIN OUT and, with the
+  PD switch on, out to the USB-C connector. Without it, unplugging the PD
+  adapter while the WeAct's USB stayed connected could leave the CH224A
+  powered from that leak, still holding the switch on. The diode drops about
+  0.45 V, so at the full 2 A it dissipates about 0.9 W; it's in an SMC
+  package for that. Divider resistors on their EN pins keep them off below
   about 6.5 V, so **a 5 V-only adapter won't run the board.** Use a USB-C PD adapter.
 - **PD OK LED:** lights when the PD contract is made and the 5 V rail is up.
 - **VIN out (J2):** the raw PD voltage on a keyed JST-XH 2-pin connector in the
@@ -333,12 +340,9 @@ photos in this project show the board rotated 180°.
    is the real limit: from 5 V the LDO drops 1.7 V, and a SOT-23-5 runs very hot
    above about 0.35 W. Plan on about **200 mA** continuous from the 3.3 V rail
    in WEACT USB mode, counting the RP2350 itself.
-2. **Back-feed from the WeAct's USB.** Whenever the WeAct's USB is plugged in
-   and no PD adapter is, the 5 V rail (fed from the WeAct's USB) leaks back
-   through the AP63205's internal high-side diode, so VIN and the VIN-out
-   connector sit at about 4.4 V. It's harmless, and the EN dividers keep both
-   regulators off. The back-to-back sink switch stops it there, so it doesn't
-   reach the USB-C connector.
+2. **Back-feed from the WeAct's USB:** fixed. The 5 V rail used to leak back
+   through the AP63205's internal high-side diode, putting about 4.4 V on VIN
+   and VIN OUT whenever the WeAct's USB was plugged in; D51 now blocks it.
 3. **Parts.** LCSC numbers are filled in for the USB-C connector and the three
    ICs. The passives, LEDs, buffers, fuse, TVS and inductors will be picked from
    JLCPCB's basic-parts library at the BOM stage.
@@ -378,8 +382,9 @@ does limit its own output, but don't rely on that as a fuse.
 The PD sink switch is designed on paper, not yet measured. On the first board,
 before trusting it, check these with a scope:
 
-1. **WeAct USB only** (no PD adapter): VBUS at the USB-C connector (J1) should
-   stay near 0 V, while VIN OUT sits at about 4.4 V (open item 2).
+1. **WeAct USB only** (no PD adapter): VBUS at the USB-C connector (J1), VIN_PD
+   and VIN OUT should all stay near 0 V. (D51's leakage may let VIN_PD creep up
+   a little; well under a volt is fine.)
 2. **Plug-in:** with a PD adapter at each JP1 setting, scope the CH224A's PG
    line (U1 pin 10, or the bottom of R35) together with VIN_PD (at C1).
    VIN_PD should stay at 0 V until PG goes low, then rise over a few
@@ -390,13 +395,11 @@ before trusting it, check these with a scope:
 3. **An adapter that refuses the voltage:** the switch should stay off, and
    VBUS at J1 shouldn't spike above the TVS rating.
    **Unplugging the PD adapter while the WeAct's USB is still connected:**
-   scope VBUS at J1 and PG. The switch turns off slowly (C19 and R34 give
-   about a 23 ms time constant), and while it's on, the 5 V rail fed from the
-   WeAct's USB can back-feed VIN_PD and hold VBUS at J1 up. The CH224A runs
-   from that same VBUS, so it may not notice the adapter is gone and may keep
-   PG low, holding the switch on. If VBUS at J1 stays up after the unplug,
-   unplugging the WeAct's USB clears it; in that case unplug the WeAct's USB
-   before plugging the PD adapter back in.
+   scope VBUS at J1 and PG. VBUS should fall away and PG should release
+   within a few tens of milliseconds; D51 keeps the WeAct's 5 V from holding
+   it up.
 4. **3.3 V and 5 V rails:** check the voltages, then load each to 1–2 A
-   briefly and look at the ripple and at a load step for ringing.
+   briefly and look at the ripple and at a load step for ringing. The 5 V
+   regulator senses through D51, so watch its load step in particular, and
+   feel D51 after a minute at 2 A.
 

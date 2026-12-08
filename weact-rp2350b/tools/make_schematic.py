@@ -148,7 +148,8 @@ for name, part, out, lc, colx in (('5V', 'AP63205WU', '+5V', 'C2071056', 40),
            '1': 'FB_3V3' if name == '3V3' else out},
           FP['TSOT6'], LCSC(lc))
     C(c, '100nF', f'BST_{name}', f'SW_{name}')
-    c.put('L', 'Device:L', '4.7uH 3.3A (Isat 5A)' if name == '5V' else '6.8uH 3A (Isat 3.9A)', {'1': f'SW_{name}', '2': out}, FP['IND'])
+    c.put('L', 'Device:L', '4.7uH 3.3A (Isat 5A)' if name == '5V' else '6.8uH 3A (Isat 3.9A)',
+          {'1': f'SW_{name}', '2': '5V_BUCK' if name == '5V' else out}, FP['IND'])
     c = Col(colx + 90, 165)
     C(c, '22uF 25V', out, fp=FP['C1206'])
     C(c, '22uF 25V', out, fp=FP['C1206'])
@@ -362,8 +363,8 @@ for net, pt, ang in (('VBUS_PD', (62.23, RAIL), 0), ('VBUS_FUSED', (113.03, RAIL
 
 # ================================================================ SPI CONNECTOR
 sch.text('SPI: buses B3-B5 are MISO (RX), MOSI (RP2350 TX) and SCK, brought with 3.3 V and GND to a\n'
-         'shrouded 2x5 box header at the bottom edge.  CS and A1-A3 are not bussed: each goes to its own\n'
-         'pin of J41 at the left end of the bottom edge, to be jumpered from any GPIO (D/C, reset and the like).\n'
+         'shrouded 2x5 box header beside the bus header.  CS and A1-A3 are not bussed: each goes to its own\n'
+         'pin of J41, to be jumpered from any GPIO (D/C, reset and the like).\n'
          'A second SPI device can take SCK/MOSI/MISO off the buses with its CS from another GPIO.', (420, 200))
 c = Col(440, 215, gap=14)
 c.put('J', 'Connector_Generic:Conn_02x05_Odd_Even', 'SPI',
@@ -371,6 +372,14 @@ c.put('J', 'Connector_Generic:Conn_02x05_Odd_Even', 'SPI',
        '7': 'BUS3', '8': 'SPI_A3', '9': 'SPI_CS', '10': 'GND'}, 'Connector_IDC:IDC-Header_2x05_P2.54mm_Vertical')
 c.put('J', 'Connector_Generic:Conn_01x04', 'SPI CS, A1-A3',
       {'1': 'SPI_CS', '2': 'SPI_A1', '3': 'SPI_A2', '4': 'SPI_A3'}, FP['HDR1x03'].replace('1x03', '1x04'))
+
+# ================================================================ 5 V BACK-FEED BLOCK
+sch.text('D51 blocks back-feed: the 5 V rail is also fed from the WeAct USB, and without D51 it would push\n'
+         'current back through the AP63205 into VIN_PD (and, with the PD switch on, out to USB-C VBUS,\n'
+         'where it could keep the CH224A alive after the adapter is unplugged).  The AP63205 senses\n'
+         'its output (FB) after D51, so the rail stays at 5.0 V.', (20, 241))
+c = Col(120, 213)
+c.put('D', 'Device:D_Schottky', 'SS54 (5 A 40 V)', {'1': '+5V', '2': '5V_BUCK'}, 'Diode_SMD:D_SMC')
 
 sch.write(OUT)
 print('wrote', OUT, 'parts:', len(sch.comps))
