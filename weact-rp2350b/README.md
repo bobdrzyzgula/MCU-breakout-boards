@@ -380,15 +380,23 @@ before trusting it, check these with a scope:
 
 1. **WeAct USB only** (no PD adapter): VBUS at the USB-C connector (J1) should
    stay near 0 V, while VIN OUT sits at about 4.4 V (open item 2).
-2. **Plug-in:** with a PD adapter at each JP1 setting, VIN_PD (at C1) should
-   stay at 0 V until the PD OK LED lights, then rise over a few milliseconds.
-   Measure the charging current if you can (a current probe, or the drop
-   across F1); it should stay under about 1 A.
-3. **Unplug, and an adapter that refuses the voltage:** the switch should
-   stay off, and VBUS at J1 shouldn't spike above the TVS rating. The switch
-   turns off slowly (C19 and R34 give about a 23 ms time constant). That
-   doesn't matter when the adapter is unplugged, since the supply goes away
-   anyway, but it's worth seeing on the scope.
+2. **Plug-in:** with a PD adapter at each JP1 setting, scope the CH224A's PG
+   line (U1 pin 10, or the bottom of R35) together with VIN_PD (at C1).
+   VIN_PD should stay at 0 V until PG goes low, then rise over a few
+   milliseconds. (Don't time it from the PD OK LED: the LED runs from the
+   5 V rail, which only comes up after VIN_PD does.) Measure the charging
+   current if you can (a current probe, or the drop across F1); it should
+   stay under about 1 A.
+3. **An adapter that refuses the voltage:** the switch should stay off, and
+   VBUS at J1 shouldn't spike above the TVS rating.
+   **Unplugging the PD adapter while the WeAct's USB is still connected:**
+   scope VBUS at J1 and PG. The switch turns off slowly (C19 and R34 give
+   about a 23 ms time constant), and while it's on, the 5 V rail fed from the
+   WeAct's USB can back-feed VIN_PD and hold VBUS at J1 up. The CH224A runs
+   from that same VBUS, so it may not notice the adapter is gone and may keep
+   PG low, holding the switch on. If VBUS at J1 stays up after the unplug,
+   unplugging the WeAct's USB clears it; in that case unplug the WeAct's USB
+   before plugging the PD adapter back in.
 4. **3.3 V and 5 V rails:** check the voltages, then load each to 1–2 A
    briefly and look at the ripple and at a load step for ringing.
 
