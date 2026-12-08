@@ -186,7 +186,9 @@ sockets, switches and JST connector are hand-soldered).
   adapter while the WeAct's USB stayed connected could leave the CH224A
   powered from that leak, still holding the switch on. The diode drops about
   0.45 V, so at the full 2 A it dissipates about 0.9 W; it's in an SMC
-  package for that. Divider resistors on their EN pins keep them off below
+  package for that, but on this board that's unmeasured. Treat 2 A from the
+  5 V rail as a target until bring-up check 4 confirms D51's temperature and
+  the rail voltage under sustained load. Divider resistors on their EN pins keep them off below
   about 6.5 V, so **a 5 V-only adapter won't run the board.** Use a USB-C PD adapter.
 - **PD OK LED:** lights when the PD contract is made and the 5 V rail is up.
 - **VIN out (J2):** the raw PD voltage on a keyed JST-XH 2-pin connector in the
@@ -355,9 +357,9 @@ photos in this project show the board rotated 180°.
    LCSC/EasyEDA footprint: pads 2.47 × 6.12 mm, centred 2.60 mm either side.
    (KiCad's Changjiang FNR6045S footprint, used before, had 1.7 × 5.7 mm pads
    that barely covered the part's terminals.)
-6. **Layout review.** The routing is machine-made. It passes DRC, but it
-   hasn't had a human look yet. The S/V/G header courtyards overlap by design,
-   since the rows sit 2.54 mm apart.
+6. **Layout review.** The routing is machine-made and passes DRC. Bob has
+   reviewed the layout; a final silkscreen pass is still to do. The S/V/G
+   header courtyards overlap by design, since the rows sit 2.54 mm apart.
 7. **OLED dock dimensions.** The module outlines, hole spacing and header
    position come from the sellers' drawings and photos: the 1.5" from a
    dimensioned drawing, the 1.3" from its stated 35.4 × 33.5 mm size and the
