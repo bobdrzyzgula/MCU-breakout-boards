@@ -487,5 +487,8 @@ W((sx, sy), (sx + 7.62, sy)); sch.label('WEACT_EN', (sx + 7.62, sy), 0)
 sch.text('WeAct RP2350B development breakout: schematic index\n\n'
          'Nets cross between sheets by name (global labels); power symbols (GND, +5V, +3V3) are global too.\n'
          'Reference designators are unique across all sheets.', (30.48, 40.64), root=True)
-sch.write(OUT)
-print('wrote', OUT, 'parts:', len(sch.comps))
+# Only write the files when run as a script: the checkers and make_pcb.py load
+# this module just to read the intended nets (sch.comps).
+if __name__ == '__main__':
+    sch.write(OUT)
+    print('wrote', OUT, 'parts:', len(sch.comps))

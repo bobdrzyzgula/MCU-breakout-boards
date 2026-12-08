@@ -31,3 +31,4 @@ for name, nodes in got.items():
 single = [n for n, v in want.items() if len(v) < 2]
 print('single-pin nets:', single)
 print('nets:', len(want), 'OK' if ok else 'PROBLEMS')
+sys.exit(0 if ok else 1)

@@ -9,7 +9,8 @@ pin, and a proper power supply. It's designed in KiCad, to be made and assembled
 by JLCPCB.
 
 **Status: release candidate 1.** A fully routed 200 × 200 mm, 4-layer board that
-passes KiCad's DRC, with its fabrication files checked (see Fabrication files).
+passes KiCad's DRC. Its fabrication files were checked on 8 December; the
+board has changed slightly since, so they need re-exporting (see Fabrication files).
 Not yet built or tested.
 
 The schematic is in [weact_rp2350b_breakout.pdf](weact_rp2350b_breakout.pdf).
@@ -37,7 +38,8 @@ The schematic is in [weact_rp2350b_breakout.pdf](weact_rp2350b_breakout.pdf).
 | `tools/silk_tidy.py` | Silkscreen clean-up: hides references the board's labels already cover, one outline per S/V/G bank, moves colliding references |
 | `tools/center_on_sheet.py` | Centres the board on an A3 sheet and puts the drill/place and grid origins at its top-left corner, so coordinates still read 0–200 mm. `--home` moves it back to (0, 0) for the other scripts |
 | `tools/make_bom.py` | JLCPCB assembly BOM (`bom_jlcpcb.csv`, SMD parts) and the hand-soldered through-hole list (`bom_jlcpcb_hand_solder.csv`) |
-| `tools/check_board.py` | Checks every pad on the board against the schematic netlist |
+| `tools/power_vias.py` | Stitches 3–4 vias in parallel at each layer change on the fused power path (F1 to Q2, Q1 to VIN OUT), so no single via carries the full load current |
+| `tools/check_board.py` | Checks every pad on the board against the schematic netlist, that every connected schematic pin has a pad, and that the board has no extra footprints; exits 1 on any mismatch |
 
 The board is rebuilt from scratch in this order:
 
@@ -50,10 +52,17 @@ python3 tools/channels.py
 python3 tools/gridroute.py      # about 10 minutes
 python3 tools/route4.py pour
 python3 tools/fix_vias.py
+python3 tools/power_vias.py
 python3 tools/silk_labels.py
 python3 tools/silk_tidy.py
 python3 tools/center_on_sheet.py
 ```
+
+Besides KiCad 7, the scripts need Python 3 with `numpy`, `scipy` and
+`matplotlib` (the router uses them). `make_schematic.py` writes the schematic
+files only when run directly; the checkers and `make_pcb.py` just read its
+netlist, and `check_netlist.py` and `check_board.py` exit 1 if they find a
+problem.
 
 Hand edits to the board would be lost by a rebuild, so once the layout is
 accepted, the board file becomes the master and these scripts are retired.
@@ -94,6 +103,11 @@ sockets, switches and JST connector are hand-soldered).
 - **Layers:** top signals; inner 1 a solid GND plane; inner 2 the 3.3 V plane
   (with cut-outs for the two switched LED supplies); bottom signals plus a GND
   pour. The top also gets a GND pour.
+- **Power path:** the fused input runs on 1.2 mm tracks and changes layers
+  twice, from F1 to Q2 and from Q1 toward VIN OUT. Each layer change uses a
+  cluster of 0.3 mm vias in parallel (four at three of them, three beside Q2,
+  where space is tight) rather than a single via, so no via carries the full
+  load current.
 - The WeAct board plugs in at the left, so its own USB-C connector is at the
   board edge. Its outline is on the silkscreen.
 - GP24–47 come out along the top-left and GP0–23 along the bottom-left: for
@@ -165,8 +179,11 @@ sockets, switches and JST connector are hand-soldered).
   | 12 | 30 kΩ | 24 kΩ | 12 V |
   | 9 | 7.15 kΩ | 6.75 kΩ | 9 V |
 
-  A missing jumper can't leave CFG1 open, and two jumpers at once only lower the
-  resistance, which requests a lower voltage. The CH224A's 28 V setting (210 kΩ)
+  Fit **one jumper or none**. A missing jumper can't leave CFG1 open, but two
+  jumpers at once put a resistance on CFG1 that isn't in the CH224A's table
+  (9 V and 12 V together give about 5.3 kΩ), and what the chip requests then is
+  undocumented. It can't be more than 20 V, which the board is built for, but
+  don't rely on any particular voltage. The CH224A's 28 V setting (210 kΩ)
   can't be reached at all; 28 V would also need an eMarker resistor and a Type-C
   plug, which this board doesn't have. The setting is read when the adapter is
   plugged in.
@@ -405,6 +422,9 @@ appear in the placement file too; JLCPCB ignores anything not in the BOM.
 
 ### Checks made on the RC1 export (8 December 2026)
 
+*The board changed after these checks: the power-path vias were stitched
+(`tools/power_vias.py`). Re-export and repeat the comparison before ordering.*
+
 The plug-in's KiCad 7.0.7 export was compared with files exported from the
 board in this repository:
 
@@ -473,10 +493,33 @@ before trusting it, check these with a scope:
    scope VBUS at J1 and PG. VBUS should fall away and PG should release
    within a few tens of milliseconds; D51 keeps the WeAct's 5 V from holding
    it up.
-4. **3.3 V and 5 V rails:** check the voltages, then load each to 1–2 A
-   briefly and look at the ripple and at a load step for ringing. The 5 V
-   regulator senses through D51, so watch its load step in particular, and
-   feel D51 after a minute at 2 A.
+4. **3.3 V and 5 V rails:** the AP63205's feedback is taken after D51, so a
+   diode sits inside its control loop, which the datasheet's reference design
+   doesn't have. The diode's small dynamic resistance should act like extra
+   output-capacitor ESR and do no harm, but treat that as unproven until these
+   pass, on the 5 V rail especially:
+   - **Voltage:** 5 V rail 4.85–5.25 V and 3.3 V rail 3.20–3.40 V, from no
+     load to 2 A (5 V) and 1 A (3.3 V), at each PD voltage.
+   - **Load step** (about 0.2 A to 1.5 A and back, with an electronic load or a
+     switched resistor): the rail recovers within about 200 µs, dips or
+     overshoots by less than 250 mV, and rings for no more than a couple of
+     cycles. Sustained ringing or oscillation is a fail.
+   - **Light load** (under 10 mA): the regulator runs in bursts at light load,
+     so some low-frequency ripple is normal. A rail that wanders or hiccups is
+     a fail.
+   - **Both supplies:** with the PD adapter *and* the WeAct's USB connected,
+     the 5 V rail sits at whichever source is higher (the WeAct's USB can be
+     up to 5.25 V, and then the AP63205 just idles). It must still be steady,
+     with no beating between the two.
+   - **D51's temperature:** after 10 minutes at 2 A from the 5 V rail, D51's
+     case should stay under about 85 °C (use an IR thermometer, not a finger).
+     If it runs hotter, rate the 5 V rail at 1 A.
+5. **High-current path:** draw about 2.5 A from VIN OUT for 10 minutes at the
+   highest PD voltage the adapter offers. Q1, Q2, F1 and the via clusters
+   between them (see Board layout) should stay under about 60 °C, and VIN OUT
+   should sit within about 0.3 V of VBUS at J1. (F1's 3 A rating is its hold
+   current at room temperature, and it trips sooner when warm, so 3 A
+   continuous isn't a realistic target.)
 
 ## License
 
