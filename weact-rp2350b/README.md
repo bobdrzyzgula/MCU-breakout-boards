@@ -11,7 +11,7 @@ The schematic is in [weact_rp2350b_breakout.pdf](weact_rp2350b_breakout.pdf).
 
 | File | What it is |
 |---|---|
-| `weact_rp2350b_breakout.kicad_sch` | Schematic (KiCad 7 format; KiCad 8/9 open it): the index page, which opens the four sheets below |
+| `weact_rp2350b_breakout.kicad_sch` | Schematic (KiCad 7 format; later versions open it): the index page, which opens the four sheets below |
 | `power.kicad_sch`, `weact_gpio.kicad_sch`, `leds.kicad_sch`, `buttons_buses_pots.kicad_sch` | The schematic's sheets: power; WeAct sockets and GPIO headers; GPIO LEDs; buttons, buses and pots |
 | `weact_rp2350b_breakout.pdf` | The schematic as a PDF (five A3 pages) |
 | `MCU_breakout.kicad_sym` | Project symbol library (CH224A) |
@@ -50,6 +50,15 @@ python3 tools/center_on_sheet.py
 
 Hand edits to the board would be lost by a rebuild, so once the layout is
 accepted, the board file becomes the master and these scripts are retired.
+
+**The scripts need KiCad 7.** They were written for, and only run against,
+KiCad 7.0's `pcbnew` Python module and `kicad-cli` (7.0.11 here). Later KiCad
+versions are phasing that Python interface out, so the board scripts may not
+run there. The project files themselves don't depend on the version: KiCad 10
+opens them and produces the same board (see Fabrication files), and anyone can
+take the design on from there by hand. Only regenerating it from these scripts
+needs KiCad 7, and every past KiCad release is still downloadable from
+kicad.org.
 
 The schematic is generated, on A3 sheets: an index page and one sheet per
 section. Most connections are global net labels on pins rather than drawn
