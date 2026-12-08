@@ -27,6 +27,7 @@ The schematic is in [weact_rp2350b_breakout.pdf](weact_rp2350b_breakout.pdf).
 | `tools/fix_vias.py` | Replaces any via the DRC reports as joined on one layer only with a short track |
 | `tools/silk_labels.py` | Function labels: PD voltage jumper, slide switches, VIN OUT, PD OK, and the SWD (J6) and RUN / VREF (J7) headers |
 | `tools/silk_tidy.py` | Silkscreen clean-up: hides references the board's labels already cover, one outline per S/V/G bank, moves colliding references |
+| `tools/center_on_sheet.py` | Centres the board on an A3 sheet and puts the drill/place and grid origins at its top-left corner, so coordinates still read 0–200 mm. `--home` moves it back to (0, 0) for the other scripts |
 | `tools/make_bom.py` | JLCPCB assembly BOM (`bom_jlcpcb.csv`, SMD parts) and the hand-soldered through-hole list (`bom_jlcpcb_hand_solder.csv`) |
 | `tools/check_board.py` | Checks every pad on the board against the schematic netlist |
 
@@ -43,6 +44,7 @@ python3 tools/route4.py pour
 python3 tools/fix_vias.py
 python3 tools/silk_labels.py
 python3 tools/silk_tidy.py
+python3 tools/center_on_sheet.py
 ```
 
 Hand edits to the board would be lost by a rebuild, so once the layout is
