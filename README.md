@@ -9,8 +9,7 @@ pin, and a proper power supply. It's designed in KiCad, to be made and assembled
 by JLCPCB.
 
 **Status: release candidate 1.** A fully routed 200 × 200 mm, 4-layer board that
-passes KiCad's DRC. Its fabrication files were checked on 8 December; the
-board has changed slightly since, so they need re-exporting (see Fabrication files).
+passes KiCad's DRC, with its fabrication files checked (see Fabrication files).
 Not yet built or tested.
 
 The schematic is in [weact_rp2350b_breakout.pdf](weact_rp2350b_breakout.pdf).
@@ -439,28 +438,30 @@ The board's drill/place origin is its top-left corner, so every export reads
 0-200 mm even though the board sits centred on an A3 sheet. Through-hole parts
 appear in the placement file too; JLCPCB ignores anything not in the BOM.
 
-### Checks made on the RC1 export (8 December 2026)
-
-*The board changed after these checks: the power-path vias were stitched
-(`tools/power_vias.py`) and JP1 was rewired so only one voltage can be
-selected (`tools/jp1_exclusive.py`). Re-export and repeat the comparison
-before ordering.*
+### Checks made on the export (8 December 2026)
 
 The plug-in's KiCad 7.0.7 export was compared with files exported from the
-board in this repository:
+board in this repository (commit `fc0f068`; the board file itself last changed
+in `f2e45d7`):
 
-- **Gerbers, rendered layer by layer.** Soldermask, paste, board outline and
-  non-plated holes match exactly. The silkscreen matches exactly once the
-  plug-in's knockouts are set aside: it clears silk off every pad (the "subtract
-  soldermask" option, a clear-polarity section in the silk file), and no silk
-  lands on a pad either way. Copper differs only by pixel rounding along
-  diagonal zone edges between KiCad 7.0.7 and 7.0.11.
-- **Drill files.** 2,696 plated and 14 non-plated holes in both, hole for hole.
-  The plug-in writes the USB-C shield slots as routed moves (G00/M15) rather than
-  G85 slots; JLCPCB accepts either.
-- **Placement file against the board and the BOM.** All 142 BOM designators are
-  in the placement file, every position matches the board to 0.01 mm, every SMD
-  part on the board is in the BOM, and every BOM line has an LCSC number.
+- **Gerbers, rendered layer by layer.** Soldermask, paste, silkscreen and board
+  outline match exactly. (The plug-in's silk file also clears silk off every
+  pad, the "subtract soldermask" option, a clear-polarity section; with that set
+  aside the silk is identical, and no silk lands on a pad either way.) Copper
+  differs only by pixel rounding along zone edges, all within 0.1 mm, with the
+  same number of separate copper areas on every layer.
+- **Drill files.** 2,708 plated and 14 non-plated holes in both, hole for hole:
+  the original 2,696 plated holes plus the 11 stitching vias on the power path
+  and the via for JP1's 12 V link. The plug-in writes the USB-C shield slots as
+  routed moves (G00/M15) rather than G85 slots; JLCPCB accepts either.
+- **Placement file against the board and the BOM.** All 142 BOM designators
+  are in the placement file at the board's positions to 0.01 mm (R1 and R3
+  have swapped places since the first export, as intended); every SMD part on
+  the board is in the BOM, and every BOM line has an LCSC number. The plug-in
+  gives through-hole parts their body centres rather than footprint origins;
+  none of them is in the BOM, so JLCPCB ignores them.
+- **IPC-D-356 netlist.** All 861 component-pad records carry the board's nets,
+  including JP1's new wiring (pins 1 and 5 unconnected, pin 4 CFG1).
 - **Rotation corrections.** The plug-in adds JLCPCB's usual offsets to four
   footprints: the resistor packs (+90°), Q1/Q2 (+270°), U2/U3 (+180°) and the
   74LVC541s (+270°). Only JLCPCB's placement preview can confirm them. Before
@@ -468,8 +469,8 @@ board in this repository:
   U4-U9 and Q1/Q2; the cathode end of D2, D51 and the 48 GPIO LEDs; and that J1
   sits squarely on its pads. Fix anything wrong in JLCPCB's placement editor.
 
-The same board exported from KiCad 10.0.8 was also compared, out of curiosity.
-The placement file, BOM, designator list and IPC-D-356 netlist hold the same
+The board as it stood before the via stitching and the JP1 change was also
+exported from KiCad 10.0.8 and compared, out of curiosity. The placement file, BOM, designator list and IPC-D-356 netlist hold the same
 data (the netlist differs only in formatting and two header lines), and
 everything but copper matches exactly. KiCad 10's zone filler rounds zone
 edges a little differently everywhere, and it fills a 0.17 mm² notch inside
