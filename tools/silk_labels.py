@@ -52,11 +52,14 @@ def hide_ref(*refs):
 
 # ---- JP1: PD voltage select.  CFG1 is pin 4 alone (ringed); 9 V above it,
 # 15 V below, 12 V to its left; a jumper from the ringed pin picks one.
+# Pins 1 and 5 are unconnected (NC), for parking a jumper.
 xc, yc = pad('JP1', '4'); x9, y9 = pad('JP1', '2'); x12, y12 = pad('JP1', '3'); x15, y15 = pad('JP1', '6')
 ring(xc, yc, 1.15)
 text('9V', x9 + 1.4, y9, just=1)
 text('15V', x15 + 1.4, y15, just=1)
 text('12V', x12 - 1.4, y12, just=-1)
+for nc in ('1', '5'):       # unconnected: somewhere to park a spare jumper
+    xn, yn = pad('JP1', nc); text('NC', xn - 1.4, yn, just=-1)
 xm = (x12 + xc) / 2
 text('PD VOLTAGE', xm, y9 - 2.3)
 text('none = 20V', xm, y15 + 2.3)

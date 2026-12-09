@@ -176,9 +176,9 @@ sockets, switches and JST connector are hand-soldered).
   silkscreen), with the 9 V pin above it, 15 V below and 12 V beside it:
 
   ```
-   ·   9V        a jumper from the ringed CFG pin to one neighbour picks
-  12V  (CFG)     that voltage; no jumper = 20 V
-   ·   15V
+   NC   9V       a jumper from the ringed CFG pin to one neighbour picks
+  12V  (CFG)     that voltage; no jumper = 20 V; the NC pins are
+   NC  15V       unconnected, somewhere to park a spare jumper
   ```
 
   | JP1 jumper | Parallel resistor | Effective CFG1 resistance | Requested |
