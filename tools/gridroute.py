@@ -370,8 +370,8 @@ def usbc_stubs():
     pcbnew.SaveBoard(PCB, bb)
     print('USB-C stubs added', flush=True)
 
-# Work entirely in scratch copies: the input board is never written, and OUT
-# (by default the input) is written only once every connection is routed.
+# Work entirely in scratch copies. OUT (by default the input file) is written
+# only once every connection is routed, so a failed run leaves the input as it was.
 import tempfile, shutil
 OUT = sys.argv[2] if len(sys.argv) > 2 else PCB
 TMP = tempfile.mkdtemp()
