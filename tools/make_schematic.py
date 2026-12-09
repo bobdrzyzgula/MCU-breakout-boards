@@ -85,7 +85,7 @@ def LCSC(n): return {'LCSC': n}
 sch.sheet(*PWR)
 sch.text('POWER INPUT: USB-C PD trigger (CH224A, single-resistor mode).  120k on CFG1 requests 20 V;\n'
          'a JP1 jumper adds a resistor in parallel: 7.15k -> 6.8k = 9 V, 30k -> 24k = 12 V, 105k -> 56k = 15 V.\n'
-         'No jumper = 20 V.  28 V (210k) is deliberately impossible.  Read at plug-in.\n'
+         'CFG1 is on JP1 pin 4 alone, with 9/12/15 on its neighbours, so only one jumper can select.  No jumper = 20 V.  28 V (210k) is deliberately impossible.  Read at plug-in.\n'
          'Before the PD contract only C2 (1 uF) is on VBUS (USB-C allows 10 uF): Q2/Q1 connect VIN_PD, with the\n'
          'regulators, their capacitors and VIN OUT, only when the CH224A pulls PG low.', (20, 40))
 # The power path (USB-C -> fuse -> sink switch -> VIN_PD) is drawn with wires
@@ -130,13 +130,15 @@ A('U', 'MCU_breakout:CH224A', 'CH224A', (127.0, RAIL - 22.86),
   fields={'Reference': (-3.81, -13.97, None), 'Value': (3.81, -13.97, None)})
 JPX, JPY = 264.16, 101.6       # JP1 and its CFG resistors (wired)
 A('JP', 'Connector_Generic:Conn_02x03_Odd_Even', 'PD voltage 9/12/15', (JPX, JPY),
-  {'1': 'PD_CFG1', '3': 'PD_CFG1', '5': 'PD_CFG1', '2': 'PD_R9', '4': 'PD_R12', '6': 'PD_R15'},
-  FP['HDR2x03'], wired={'1', '2', '3', '4', '5', '6'},
+  {'1': None, '3': 'PD_R12', '5': None, '2': 'PD_R9', '4': 'PD_CFG1', '6': 'PD_R15'},
+  FP['HDR2x03'], wired={'2', '3', '4', '6'},
   fields={'Reference': (1.27, -8.89, None), 'Value': (1.27, -6.35, None)})
-CFGX = (JPX - 15.24, JPX + 12.7, JPX + 25.4, JPX + 38.1)     # R1 (120k) left; R2-R4 right
-for x, v, n in zip(CFGX, ('120k 1%', '7.15k 1%', '30k 1%', '105k 1%'), ('PD_CFG1', 'PD_R9', 'PD_R12', 'PD_R15')):
+# R1 (CFG1) and the 9 V / 15 V resistors on the right, nested so no wires cross;
+# the 12 V resistor on the left, from pin 3
+CFGX = {'PD_CFG1': JPX + 25.4, 'PD_R9': JPX + 38.1, 'PD_R12': JPX - 15.24, 'PD_R15': JPX + 12.7}
+for v, n in zip(('120k 1%', '7.15k 1%', '30k 1%', '105k 1%'), ('PD_CFG1', 'PD_R9', 'PD_R12', 'PD_R15')):
     rr = f"R{refc.get('R', 0) + 1}"
-    A('R', 'Device:R', v, (x, JPY + (6.35 if n == 'PD_CFG1' else 11.43)), {'1': n, '2': 'GND'}, FP['R0603'],
+    A('R', 'Device:R', v, (CFGX[n], JPY + (6.35 if n == 'PD_R12' else 11.43)), {'1': n, '2': 'GND'}, FP['R0603'],
       wired={'1', '2'}, fields=RIGHT(rr, v))
 A('R', 'Device:R', '1k', (160.02, LEDY), {'1': '+5V', '2': 'PD_LED_A'}, FP['R0603'], rot=270, wired={'1', '2'},
   fields={'Reference': (0, -2.54, None), 'Value': (0, 2.54, None)})
@@ -417,16 +419,13 @@ A('D', 'Device:D_Schottky', 'SS54 (5 A 40 V)', (BUCK['5V'] + 45.72, UY - 12.7), 
   'Diode_SMD:D_SMC', rot=180, wired={'1', '2'}, fields={'Reference': (0, 2.54, None), 'Value': (0, 5.08, None)})
 
 # ---- wires: JP1 + CFG resistors
-jx1, jy1 = P('JP1', '1'); jx5, jy5 = P('JP1', '5')
-W((jx1, jy1), P('JP1', '3'), (jx5, jy5)); J(P('JP1', '3'))
-bx = CFGX[0]
-W((bx - 7.62, JPY), (bx, JPY), P('JP1', '3')); J((bx, JPY))
-W((bx, JPY), P('R1', '1')); GNDSYM(P('R1', '2'))
-sch.label('PD_CFG1', (bx - 7.62, JPY), 180)
-for pin, rr in (('2', 'R2'), ('4', 'R3'), ('6', 'R4')):
+bx = CFGX['PD_R12']
+W(P('JP1', '3'), (bx, JPY), P('R3', '1')); GNDSYM(P('R3', '2'))
+sch.label('PD_R12', (bx, JPY), 180)
+for pin, rr, net in (('2', 'R2', 'PD_R9'), ('4', 'R1', 'PD_CFG1'), ('6', 'R4', 'PD_R15')):
     px, py = P('JP1', pin); rx, ry = P(rr, '1')
     W((px, py), (rx, py), (rx, ry)); GNDSYM(P(rr, '2'))
-    sch.label({'R2': 'PD_R9', 'R3': 'PD_R12', 'R4': 'PD_R15'}[rr], (rx, py), 0)
+    sch.label(net, (rx, py), 0)
 
 # ---- wires: bucks
 for name in ('5V', '3V3'):

@@ -19,7 +19,7 @@ TAG = 'silk_labels'          # kept in the text's group name so a rerun replaces
 b = pcbnew.LoadBoard(PCB)
 F = {f.GetReference(): f for f in b.GetFootprints()}
 old = [d for d in b.GetDrawings()
-       if d.GetClass() == 'PCB_TEXT' and d.GetParentGroup() is not None and d.GetParentGroup().GetName() == TAG]
+       if d.GetClass() in ('PCB_TEXT', 'PCB_SHAPE') and d.GetParentGroup() is not None and d.GetParentGroup().GetName() == TAG]
 if old:      # rerun: drop the previous labels (pcbnew objects go stale after removals, so reload)
     grp = old[0].GetParentGroup()
     for d in old: grp.RemoveItem(d); b.Remove(d)
@@ -42,16 +42,24 @@ def text(s, x, y, rot=0, size=0.8, just=0):
     if just > 0: t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_LEFT)
     b.Add(t); grp.AddItem(t)
 
+def ring(x, y, r, w=0.15):
+    c = pcbnew.PCB_SHAPE(b); c.SetShape(pcbnew.SHAPE_T_CIRCLE); c.SetLayer(pcbnew.F_SilkS)
+    c.SetCenter(pcbnew.VECTOR2I(MM(x), MM(y))); c.SetEnd(pcbnew.VECTOR2I(MM(x + r), MM(y))); c.SetWidth(MM(w))
+    b.Add(c); grp.AddItem(c)
+
 def hide_ref(*refs):
     for r in refs: F[r].Reference().SetVisible(False)
 
-# ---- JP1: PD voltage select (rows top to bottom: 9, 12, 15 V; open = 20 V)
-x1, y9 = pad('JP1', '1'); _, y12 = pad('JP1', '3'); _, y15 = pad('JP1', '5'); x2, _ = pad('JP1', '2')
-for v, y in (('9V', y9), ('12V', y12), ('15V', y15)):
-    text(v, x1 - 1.4, y, just=-1)
-xm = (x1 + x2) / 2
+# ---- JP1: PD voltage select.  CFG1 is pin 4 alone (ringed); 9 V above it,
+# 15 V below, 12 V to its left; a jumper from the ringed pin picks one.
+xc, yc = pad('JP1', '4'); x9, y9 = pad('JP1', '2'); x12, y12 = pad('JP1', '3'); x15, y15 = pad('JP1', '6')
+ring(xc, yc, 1.15)
+text('9V', x9 + 1.4, y9, just=1)
+text('15V', x15 + 1.4, y15, just=1)
+text('12V', x12 - 1.4, y12, just=-1)
+xm = (x12 + xc) / 2
 text('PD VOLTAGE', xm, y9 - 2.3)
-text('open = 20V', xm, y15 + 2.3)
+text('none = 20V', xm, y15 + 2.3)
 hide_ref('JP1')
 
 # ---- PD OK LED and the USB-C input

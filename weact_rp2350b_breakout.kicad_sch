@@ -1,7 +1,7 @@
 (kicad_sch
   (version 20230121)
   (generator eeschema)
-  (uuid "2fd7c306-9b9b-4c18-bc92-1dba8dbb925e")
+  (uuid "0b59a164-e1f3-4db1-b589-62d4cbb30345")
   (paper "A3")
   (title_block
     (title "WeAct RP2350B development breakout")
@@ -14,7 +14,7 @@
       (font
         (size 2.54 2.54))
       (justify left bottom))
-    (uuid "0a8aaa7d-d0e1-426e-bcac-f42029fd9e8a"))
+    (uuid "61383659-7425-46b5-89ee-5edb8f410cfe"))
   (sheet
     (at 30.48 120.65)
     (size 76.2 25.4)
@@ -24,7 +24,7 @@
       (type solid))
     (fill
       (color 0 0 0 0))
-    (uuid "862f51b9-6325-4c03-a4b8-09846cea1835")
+    (uuid "8f19f42a-24cf-4f60-8436-6f902de91ab1")
     (property "Sheetname" "Power"
       (at 30.48 119.9388 0)
       (effects
@@ -39,7 +39,7 @@
         (justify left top)))
     (instances
       (project "weact_rp2350b_breakout"
-        (path "/2fd7c306-9b9b-4c18-bc92-1dba8dbb925e"
+        (path "/0b59a164-e1f3-4db1-b589-62d4cbb30345"
           (page "2")))))
   (sheet
     (at 132.08 120.65)
@@ -50,7 +50,7 @@
       (type solid))
     (fill
       (color 0 0 0 0))
-    (uuid "43ca9463-86e9-4afb-acd3-75611edb33ad")
+    (uuid "1c8e9b5a-32f6-44b3-bd5a-dd51665b431f")
     (property "Sheetname" "WeAct and GPIO headers"
       (at 132.08 119.9388 0)
       (effects
@@ -65,7 +65,7 @@
         (justify left top)))
     (instances
       (project "weact_rp2350b_breakout"
-        (path "/2fd7c306-9b9b-4c18-bc92-1dba8dbb925e"
+        (path "/0b59a164-e1f3-4db1-b589-62d4cbb30345"
           (page "3")))))
   (sheet
     (at 30.48 161.29)
@@ -76,7 +76,7 @@
       (type solid))
     (fill
       (color 0 0 0 0))
-    (uuid "f964b18b-0b8c-4422-a2d8-d1b04086235d")
+    (uuid "ec5d991d-c7b3-4a55-a79e-99a997d06348")
     (property "Sheetname" "GPIO LEDs"
       (at 30.48 160.5788 0)
       (effects
@@ -91,7 +91,7 @@
         (justify left top)))
     (instances
       (project "weact_rp2350b_breakout"
-        (path "/2fd7c306-9b9b-4c18-bc92-1dba8dbb925e"
+        (path "/0b59a164-e1f3-4db1-b589-62d4cbb30345"
           (page "4")))))
   (sheet
     (at 132.08 161.29)
@@ -102,7 +102,7 @@
       (type solid))
     (fill
       (color 0 0 0 0))
-    (uuid "3cefb28d-092a-47b3-9b75-7856d63efefd")
+    (uuid "0a4c02f0-37bf-4c95-9019-bc23612ebf30")
     (property "Sheetname" "Buttons, buses and pots"
       (at 132.08 160.5788 0)
       (effects
@@ -117,7 +117,7 @@
         (justify left top)))
     (instances
       (project "weact_rp2350b_breakout"
-        (path "/2fd7c306-9b9b-4c18-bc92-1dba8dbb925e"
+        (path "/0b59a164-e1f3-4db1-b589-62d4cbb30345"
           (page "5")))))
   (sheet_instances
     (path "/"

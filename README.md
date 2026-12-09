@@ -38,6 +38,7 @@ The schematic is in [weact_rp2350b_breakout.pdf](weact_rp2350b_breakout.pdf).
 | `tools/silk_tidy.py` | Silkscreen clean-up: hides references the board's labels already cover, one outline per S/V/G bank, moves colliding references |
 | `tools/center_on_sheet.py` | Centres the board on an A3 sheet and puts the drill/place and grid origins at its top-left corner, so coordinates still read 0–200 mm. `--home` moves it back to (0, 0) for the other scripts |
 | `tools/make_bom.py` | JLCPCB assembly BOM (`bom_jlcpcb.csv`, SMD parts) and the hand-soldered through-hole list (`bom_jlcpcb_hand_solder.csv`) |
+| `tools/jp1_exclusive.py` | One-shot rewiring of JP1 so CFG1 is on a single pin with the 9/12/15 V pins around it (only one voltage can be jumpered); swaps R1 and R3 to reuse the existing tracks |
 | `tools/power_vias.py` | Stitches 3–4 vias in parallel at each layer change on the fused power path (F1 to Q2, Q1 to VIN OUT), so no single via carries the full load current |
 | `tools/check_board.py` | Checks every pad on the board against the schematic netlist, that every connected schematic pin has a pad, and that the board has no extra footprints; exits 1 on any mismatch |
 
@@ -53,6 +54,7 @@ python3 tools/gridroute.py      # about 10 minutes
 python3 tools/route4.py pour
 python3 tools/fix_vias.py
 python3 tools/power_vias.py
+python3 tools/jp1_exclusive.py
 python3 tools/silk_labels.py
 python3 tools/silk_tidy.py
 python3 tools/center_on_sheet.py
@@ -170,7 +172,14 @@ sockets, switches and JST connector are hand-soldered).
   replacement for the CH224K; its VHV and VBUS pins are rated 32 V, so it needs no
   dropping resistors). It runs in single-resistor mode. A 120 kΩ resistor on CFG1
   always requests **20 V**; a jumper on JP1 adds a second resistor in parallel to
-  pick a lower voltage:
+  pick a lower voltage. CFG1 comes to a single pin of JP1 (pin 4, ringed on the
+  silkscreen), with the 9 V pin above it, 15 V below and 12 V beside it:
+
+  ```
+   ·   9V        a jumper from the ringed CFG pin to one neighbour picks
+  12V  (CFG)     that voltage; no jumper = 20 V
+   ·   15V
+  ```
 
   | JP1 jumper | Parallel resistor | Effective CFG1 resistance | Requested |
   |---|---|---|---|
@@ -179,11 +188,11 @@ sockets, switches and JST connector are hand-soldered).
   | 12 | 30 kΩ | 24 kΩ | 12 V |
   | 9 | 7.15 kΩ | 6.75 kΩ | 9 V |
 
-  Fit **one jumper or none**. A missing jumper can't leave CFG1 open, but two
-  jumpers at once put a resistance on CFG1 that isn't in the CH224A's table
-  (9 V and 12 V together give about 5.3 kΩ), and what the chip requests then is
-  undocumented. It can't be more than 20 V, which the board is built for, but
-  don't rely on any particular voltage. The CH224A's 28 V setting (210 kΩ)
+  Only one voltage can be selected: a jumper has to sit on the CFG pin to do
+  anything, and only one fits there (two resistors in parallel would put a
+  value on CFG1 that isn't in the CH224A's table). A jumper parked on a voltage
+  pin and an unconnected corner pin does nothing, and a missing jumper can't
+  leave CFG1 open. The CH224A's 28 V setting (210 kΩ)
   can't be reached at all; 28 V would also need an eMarker resistor and a Type-C
   plug, which this board doesn't have. The setting is read when the adapter is
   plugged in.
@@ -423,7 +432,9 @@ appear in the placement file too; JLCPCB ignores anything not in the BOM.
 ### Checks made on the RC1 export (8 December 2026)
 
 *The board changed after these checks: the power-path vias were stitched
-(`tools/power_vias.py`). Re-export and repeat the comparison before ordering.*
+(`tools/power_vias.py`) and JP1 was rewired so only one voltage can be
+selected (`tools/jp1_exclusive.py`). Re-export and repeat the comparison
+before ordering.*
 
 The plug-in's KiCad 7.0.7 export was compared with files exported from the
 board in this repository:
