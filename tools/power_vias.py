@@ -59,11 +59,26 @@ def clear(objs, net):
                 if q.IsOnLayer(L) and s.Collide(q.GetEffectiveShape(L), MM(CLR)): return False
     return True
 
+def found(net, x, y):
+    return any(t.Type() == pcbnew.PCB_VIA_T and t.GetNetname() == net and t.GetPosition() == P(x, y)
+               for t in b.GetTracks())
+if not all(found(n, x, y) for n, (x, y) in SITES):
+    # A fresh rebuild routes differently: take every via on the power-path nets
+    # that a wide (>= 1 mm) B.Cu track ends at, i.e. each layer change.
+    wide = [t for t in b.GetTracks() if t.Type() == pcbnew.PCB_TRACE_T and t.GetLayer() == pcbnew.B_Cu
+            and t.GetNetname() in ('VBUS_FUSED', 'VIN_PD') and t.GetWidth() >= MM(1.0)]
+    SITES = []
+    for v in b.GetTracks():
+        if v.Type() == pcbnew.PCB_VIA_T and any(v.GetPosition() in (t.GetStart(), t.GetEnd()) and
+                                               t.GetNetname() == v.GetNetname() for t in wide):
+            q = v.GetPosition()
+            SITES.append((v.GetNetname(), (round(TOMM(q.x - ao.x), 2), round(TOMM(q.y - ao.y), 2))))
+    print('site list not on this board (fresh rebuild?); found', len(SITES), 'layer changes:', SITES)
+
 added = 0
 for net, (x, y) in SITES:
     c = P(x, y)
-    orig = [t for t in b.GetTracks() if t.Type() == pcbnew.PCB_VIA_T and t.GetPosition() == c]
-    assert orig and orig[0].GetNetname() == net, (net, x, y)
+    assert found(net, x, y), (net, x, y)
     near = [t for t in b.GetTracks() if t.Type() == pcbnew.PCB_VIA_T and t.GetNetname() == net
             and t.GetPosition() != c and (t.GetPosition() - c).EuclideanNorm() < MM(2.5)]
     if near:

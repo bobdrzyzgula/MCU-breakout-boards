@@ -372,17 +372,27 @@ def usbc_stubs():
 
 usbc_stubs()
 OUT = sys.argv[2] if len(sys.argv) > 2 else PCB
+# Work in a scratch copy: OUT is written only once every connection is routed.
+import tempfile
+CHK = os.path.join(tempfile.mkdtemp(), 'gridroute_check.kicad_pcb')
 first = set()
+left = None
 for rnd in range(6):
     fails = run(first)
     print('round', rnd, 'failed:', fails, flush=True)
     if fails:
         first |= set(fails); continue
-    pcbnew.SaveBoard(OUT, b)
-    PCB = OUT                         # anything still open? carry on from here
+    pcbnew.SaveBoard(CHK, b)
+    PCB = CHK                         # anything still open? carry on from here
     left = ratsnest()
     print('left after round', rnd, ':', len(left), flush=True)
     if not left: break
     first = set()
+if fails or left is None or left:
+    bad = OUT.replace('.kicad_pcb', '') + '-incomplete.kicad_pcb'
+    pcbnew.SaveBoard(bad, b)
+    n_left = len(left) if left else 0
+    print(f'INCOMPLETE: {len(fails)} failed, {n_left} still unrouted; partial board saved as {bad}, {OUT} not written')
+    sys.exit(1)
 pcbnew.SaveBoard(OUT, b)
-print('saved', OUT, 'failed:', len(fails))
+print('routed completely; saved', OUT)

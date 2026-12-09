@@ -11,8 +11,9 @@
 # existing tracks can be reused: pin 4's old track now runs to R1, and pin 3
 # reaches R3 (in R1's old place) by a short B.Cu link onto R1's old route.
 # CFG1 gets a new B.Cu path from pin 4 to the via that feeds U1 pin 9.
-# Coordinates are board-relative (from the drill/place origin).  One-shot:
-# it asserts the old wiring before changing anything.
+# Coordinates are board-relative (from the drill/place origin).  This was a
+# one-shot edit to the accepted board; the generator now produces the new
+# wiring directly, so on a fresh rebuild the script finds nothing to do.
 # Written by Claude at Bob Drzyzgula's direction. MIT license.
 import os, sys
 import pcbnew
@@ -28,7 +29,10 @@ def P(x, y): return pcbnew.VECTOR2I(MM(x) + ao.x, MM(y) + ao.y)
 def rel(v): return (round(TOMM(v.x - ao.x), 2), round(TOMM(v.y - ao.y), 2))
 F = {f.GetReference(): f for f in b.GetFootprints()}
 pads = {p.GetNumber(): p for p in F['JP1'].Pads()}
-assert [pads[n].GetNetname() for n in '135'] == ['PD_CFG1'] * 3, 'JP1 already rewired?'
+if pads['4'].GetNetname() == 'PD_CFG1' and pads['1'].GetNetname() == '':
+    print('JP1 already has the one-voltage wiring (make_pcb.py builds it so now); nothing to do')
+    sys.exit(0)
+assert [pads[n].GetNetname() for n in '135'] == ['PD_CFG1'] * 3, 'unexpected JP1 wiring'
 PADXY = {n: rel(p.GetPosition()) for n, p in pads.items()}   # before any edits
 
 # 1. R1 <-> R3

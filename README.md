@@ -60,6 +60,14 @@ python3 tools/silk_tidy.py
 python3 tools/center_on_sheet.py
 ```
 
+Stop if any step exits nonzero. The router (`gridroute.py`) writes the board
+only once every connection is routed; otherwise it saves a separate
+`-incomplete` board for inspection and exits 1. The last two board edits
+were made to the accepted board and are kept as scripts: on a fresh rebuild,
+`power_vias.py` finds the power path's layer changes itself (the new routing
+puts them in different places), and `jp1_exclusive.py` has nothing to do,
+because `make_pcb.py` now builds JP1 that way.
+
 Besides KiCad 7, the scripts need Python 3 with `numpy`, `scipy` and
 `matplotlib` (the router uses them). `make_schematic.py` writes the schematic
 files only when run directly; the checkers and `make_pcb.py` just read its
@@ -486,7 +494,9 @@ does limit its own output, but don't rely on that as a fuse.
 ## Bring-up checks
 
 The PD sink switch is designed on paper, not yet measured. On the first board,
-before trusting it, check these with a scope:
+before trusting it, check these with a scope. Until they pass, treat 2 A from
+the 5 V rail, running on both supplies at once, and the VIN OUT current
+through the via clusters as targets, not ratings:
 
 1. **WeAct USB only** (no PD adapter): VBUS at the USB-C connector (J1), VIN_PD
    and VIN OUT should all stay near 0 V. (D51's leakage may let VIN_PD creep up
