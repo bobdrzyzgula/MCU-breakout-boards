@@ -370,11 +370,19 @@ def usbc_stubs():
     pcbnew.SaveBoard(PCB, bb)
     print('USB-C stubs added', flush=True)
 
-usbc_stubs()
+# Work entirely in scratch copies: the input board is never written, and OUT
+# (by default the input) is written only once every connection is routed.
+import tempfile, shutil
 OUT = sys.argv[2] if len(sys.argv) > 2 else PCB
-# Work in a scratch copy: OUT is written only once every connection is routed.
-import tempfile
-CHK = os.path.join(tempfile.mkdtemp(), 'gridroute_check.kicad_pcb')
+TMP = tempfile.mkdtemp()
+WORK = os.path.join(TMP, 'gridroute_work.kicad_pcb')
+CHK = os.path.join(TMP, 'gridroute_check.kicad_pcb')
+shutil.copyfile(PCB, WORK)
+pro = os.path.splitext(PCB)[0] + '.kicad_pro'       # DRC (the unrouted check) reads the rules from it
+if os.path.exists(pro):
+    for dst in (WORK, CHK): shutil.copyfile(pro, os.path.splitext(dst)[0] + '.kicad_pro')
+PCB = WORK
+usbc_stubs()
 first = set()
 left = None
 for rnd in range(6):

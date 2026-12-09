@@ -60,9 +60,10 @@ python3 tools/silk_tidy.py
 python3 tools/center_on_sheet.py
 ```
 
-Stop if any step exits nonzero. The router (`gridroute.py`) writes the board
-only once every connection is routed; otherwise it saves a separate
-`-incomplete` board for inspection and exits 1. The last two board edits
+Stop if any step exits nonzero. The router (`gridroute.py`) works on scratch
+copies and never modifies its input; it writes the output board only once
+every connection is routed, and otherwise saves a separate `-incomplete`
+board for inspection and exits 1. The last two board edits
 were made to the accepted board and are kept as scripts: on a fresh rebuild,
 `power_vias.py` finds the power path's layer changes itself (the new routing
 puts them in different places), and `jp1_exclusive.py` has nothing to do,
